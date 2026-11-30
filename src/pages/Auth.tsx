@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { supabase } from '../lib/supabase'
 
 export default function Auth() {
-  const { t } = useTranslation()
   const [mode, setMode]       = useState<'login' | 'register'>('login')
   const [email, setEmail]     = useState('')
   const [password, setPassword] = useState('')
