@@ -47,7 +47,7 @@ export default function GraficoPlatformas({ items }: Props) {
               color: '#1E2A23',
               fontSize: 12,
             }}
-            formatter={(v: number) => [`€${v.toFixed(2)}`, 'Beneficio']}
+            formatter={(v: unknown) => [`€${Number(v).toFixed(2)}`, 'Beneficio']}
           />
           <Bar dataKey="profit" radius={[6, 6, 0, 0]}>
             {data.map((entry, i) => (
