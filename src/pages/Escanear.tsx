@@ -70,21 +70,26 @@ export default function Escanear() {
     return Object.keys(e).length === 0
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!validate()) return
     setSaving(true)
-    addItem({
-      name: name.trim(),
-      category,
-      photoBase64: photo,
-      buyPrice: buy,
-      sellPriceEst: sell,
-      platform,
-      shippingEst: ship,
-      notes: notes.trim() || undefined,
-      status: 'available',
-    })
-    navigate('/articulos')
+    try {
+      await addItem({
+        name: name.trim(),
+        category,
+        photoBase64: photo,
+        buyPrice: buy,
+        sellPriceEst: sell,
+        platform,
+        shippingEst: ship,
+        notes: notes.trim() || undefined,
+        status: 'available',
+      })
+      navigate('/articulos')
+    } catch {
+      setErrors(e => ({ ...e, save: 'Error al guardar. Inténtalo de nuevo.' }))
+      setSaving(false)
+    }
   }
 
   return (
@@ -214,6 +219,10 @@ export default function Escanear() {
               className="w-full bg-white border border-line rounded-xl px-4 py-3 text-sm text-ink placeholder-muted outline-none focus:border-deep/50 resize-none shadow-card"
             />
           </Field>
+
+          {errors.save && (
+            <p className="bg-err text-errDeep text-sm rounded-xl px-4 py-3">{errors.save}</p>
+          )}
 
           <button
             onClick={handleSave}

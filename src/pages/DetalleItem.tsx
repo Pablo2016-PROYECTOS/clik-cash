@@ -35,16 +35,16 @@ export default function DetalleItem() {
   const { netProfit, margin } = calcBenefit(price, item.buyPrice, item.platform, ship)
   const profitable = netProfit >= 0
 
-  function handleDelete() {
-    removeItem(item!.id)
+  async function handleDelete() {
+    await removeItem(item!.id)
     navigate('/articulos')
   }
 
-  function handleSell() {
+  async function handleSell() {
     const sp = parseFloat(sellPrice)
     const ss = parseFloat(sellShipping) || 0
     if (!sp || sp <= 0) return
-    sellItem(item!.id, sp, ss, (sellPlatform as PlatformId) || item!.platform)
+    await sellItem(item!.id, sp, ss, (sellPlatform as PlatformId) || item!.platform)
     setShowSellModal(false)
   }
 

@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
 import { useStore } from '../store/useStore'
 import { PLATFORMS } from '../lib/platforms'
-import { exportJSON, clearAll } from '../lib/storage'
+import { supabase } from '../lib/supabase'
 import type { Currency } from '../types'
 
 export default function Perfil() {
   const { t } = useTranslation()
-  const { profile, updateProfile, loadAll } = useStore()
+  const { profile, items, updateProfile, removeItem } = useStore()
   const [confirmClear, setConfirmClear] = useState(false)
 
   function handleLanguage(lang: 'es' | 'en') {
@@ -17,10 +17,26 @@ export default function Perfil() {
     updateProfile({ language: lang })
   }
 
-  function handleClear() {
-    clearAll()
-    loadAll()
+  async function handleClear() {
+    await Promise.all(items.map(it => removeItem(it.id)))
     setConfirmClear(false)
+  }
+
+  function handleExport() {
+    const data = { items, profile, exportedAt: new Date().toISOString() }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `clikcash-export-${new Date().toISOString().slice(0, 10)}.json`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
+  async function handleLogout() {
+    await supabase.auth.signOut()
   }
 
   const planLabels: Record<string, string> = {
@@ -116,7 +132,7 @@ export default function Perfil() {
       {/* Acciones */}
       <section className="flex flex-col gap-2">
         <button
-          onClick={() => exportJSON()}
+          onClick={handleExport}
           className="w-full bg-white border border-line text-ink font-medium py-3 rounded-xl text-sm shadow-card no-select"
         >
           📤 {t('perfil.exportar')}
@@ -128,6 +144,13 @@ export default function Perfil() {
           🗑 {t('perfil.borrar')}
         </button>
       </section>
+
+      <button
+        onClick={handleLogout}
+        className="w-full bg-white border border-line text-muted font-medium py-3 rounded-xl text-sm shadow-card no-select"
+      >
+        Cerrar sesión
+      </button>
 
       <p className="text-xs text-muted text-center">ClikCash v0.1.0</p>
 
