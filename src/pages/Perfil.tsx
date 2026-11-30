@@ -1,0 +1,164 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../i18n'
+import { useStore } from '../store/useStore'
+import { PLATFORMS } from '../lib/platforms'
+import { exportJSON, clearAll } from '../lib/storage'
+import type { Currency } from '../types'
+
+export default function Perfil() {
+  const { t } = useTranslation()
+  const { profile, updateProfile, loadAll } = useStore()
+  const [confirmClear, setConfirmClear] = useState(false)
+
+  function handleLanguage(lang: 'es' | 'en') {
+    i18n.changeLanguage(lang)
+    localStorage.setItem('clikcash_lang', lang)
+    updateProfile({ language: lang })
+  }
+
+  function handleClear() {
+    clearAll()
+    loadAll()
+    setConfirmClear(false)
+  }
+
+  const planLabels: Record<string, string> = {
+    free:     `${t('planes.free')} — ${t('planes.freeDesc')}`,
+    pro:      `${t('planes.pro')} — ${t('planes.proDesc')}`,
+    business: `${t('planes.business')} — ${t('planes.businessDesc')}`,
+  }
+
+  return (
+    <div className="p-4 pt-6 pb-6 flex flex-col gap-5">
+      <h1 className="text-xl font-bold text-ink">{t('perfil.titulo')}</h1>
+
+      {/* Idioma */}
+      <section>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">{t('perfil.idioma')}</p>
+        <div className="flex gap-2">
+          {(['es', 'en'] as const).map(lang => (
+            <button
+              key={lang}
+              onClick={() => handleLanguage(lang)}
+              className={`flex-1 py-3 rounded-xl text-sm font-medium border transition-colors no-select ${
+                profile.language === lang
+                  ? 'bg-ink text-white border-ink'
+                  : 'bg-white text-ink border-line shadow-card'
+              }`}
+            >
+              {lang === 'es' ? '🇪🇸 Español' : '🇬🇧 English'}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Moneda */}
+      <section>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">{t('perfil.moneda')}</p>
+        <div className="flex gap-2">
+          {(['EUR', 'USD', 'GBP'] as Currency[]).map(c => (
+            <button
+              key={c}
+              onClick={() => updateProfile({ currency: c })}
+              className={`flex-1 py-3 rounded-xl text-sm font-medium border transition-colors no-select ${
+                profile.currency === c
+                  ? 'bg-ink text-white border-ink'
+                  : 'bg-white text-ink border-line shadow-card'
+              }`}
+            >
+              {c === 'EUR' ? '€ EUR' : c === 'USD' ? '$ USD' : '£ GBP'}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Plan */}
+      <section>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">{t('perfil.plan')}</p>
+        <div className="bg-white border border-line rounded-xl p-4 shadow-card">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-ink capitalize">{t(`planes.${profile.plan}`)}</p>
+              <p className="text-xs text-muted mt-0.5">{planLabels[profile.plan]}</p>
+            </div>
+            <span className="text-xs bg-salvia text-deep border border-salviaMedia px-2.5 py-1 rounded-full font-medium">
+              {t('planes.actual')}
+            </span>
+          </div>
+          {profile.plan === 'free' && (
+            <button className="w-full mt-3 bg-ink text-white font-semibold py-3 rounded-xl text-sm no-select">
+              {t('planes.mejorar')} →
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Comisiones */}
+      <section>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-1">{t('perfil.comisiones')}</p>
+        <p className="text-xs text-muted mb-3">{t('perfil.comisionesDesc')}</p>
+        <div className="bg-white border border-line rounded-xl divide-y divide-line shadow-card">
+          {PLATFORMS.map(p => (
+            <div key={p.id} className="flex items-center justify-between px-4 py-3">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: p.color }} />
+                <span className="text-sm text-ink">{p.nameEs}</span>
+              </div>
+              <span className="text-sm text-muted font-medium">
+                {p.commissionRate}%{p.fixedFee > 0 ? ` + €${p.fixedFee.toFixed(2)}` : ''}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Acciones */}
+      <section className="flex flex-col gap-2">
+        <button
+          onClick={() => exportJSON()}
+          className="w-full bg-white border border-line text-ink font-medium py-3 rounded-xl text-sm shadow-card no-select"
+        >
+          📤 {t('perfil.exportar')}
+        </button>
+        <button
+          onClick={() => setConfirmClear(true)}
+          className="w-full bg-white border border-err/60 text-errDeep font-medium py-3 rounded-xl text-sm no-select"
+        >
+          🗑 {t('perfil.borrar')}
+        </button>
+      </section>
+
+      <p className="text-xs text-muted text-center">ClikCash v0.1.0</p>
+
+      {/* Modal confirmar borrado */}
+      {confirmClear && (
+        <div
+          className="fixed inset-0 bg-ink/50 flex items-center justify-center z-50 p-4"
+          onClick={() => setConfirmClear(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 w-full max-w-sm border border-line shadow-modal"
+            onClick={e => e.stopPropagation()}
+          >
+            <p className="text-ink font-medium mb-4">{t('perfil.borrarConfirm')}</p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setConfirmClear(false)}
+                className="flex-1 bg-paper text-ink py-2.5 rounded-xl text-sm no-select border border-line"
+              >
+                {t('item.cancelar')}
+              </button>
+              <button
+                onClick={handleClear}
+                className="flex-1 bg-errDeep text-white font-semibold py-2.5 rounded-xl text-sm no-select"
+              >
+                {t('item.confirmar')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

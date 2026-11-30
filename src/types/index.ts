@@ -1,0 +1,61 @@
+export type ItemStatus = 'available' | 'reserved' | 'sold'
+
+export type PlatformId = 'wallapop' | 'vinted' | 'ebay' | 'milanuncios' | 'depop' | 'facebook'
+
+export type Category = 'ropa' | 'electronica' | 'hogar' | 'juguetes' | 'deporte' | 'libros' | 'otro'
+
+export type Currency = 'EUR' | 'USD' | 'GBP'
+
+export type Plan = 'free' | 'pro' | 'business'
+
+export interface AiSuggestion {
+  name: string
+  category: Category
+  priceMin: number
+  priceMax: number
+  platform: PlatformId
+  reasoning: string
+}
+
+export interface Item {
+  id: string
+  name: string
+  category: Category
+  photoBase64: string | null
+  buyPrice: number
+  sellPriceEst: number
+  sellPriceReal?: number
+  platform: PlatformId
+  shippingEst: number
+  shippingReal?: number
+  status: ItemStatus
+  aiSuggestion?: AiSuggestion
+  notes?: string
+  createdAt: string
+  soldAt?: string
+}
+
+export interface UserProfile {
+  language: 'es' | 'en'
+  currency: Currency
+  plan: Plan
+  stripeCustomerId?: string
+}
+
+export interface PlatformConfig {
+  id: PlatformId
+  nameEs: string
+  nameEn: string
+  commissionRate: number  // porcentaje 0-100
+  fixedFee: number        // tarifa fija en EUR
+  color: string           // color hex para gráficos
+  country: string
+}
+
+export interface BenefitCalc {
+  commission: number
+  fixedFee: number
+  totalFees: number
+  netProfit: number
+  margin: number  // porcentaje
+}

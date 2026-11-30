@@ -1,0 +1,138 @@
+{
+  "app": { "name": "ClikCash", "tagline": "One click. Your profit." },
+  "nav": {
+    "inicio": "Home",
+    "articulos": "Items",
+    "escanear": "Scan",
+    "panel": "Dashboard",
+    "perfil": "Profile"
+  },
+  "inicio": {
+    "saludo": "Hi 👋",
+    "resumen": "Your summary",
+    "invertido": "Invested",
+    "facturado": "Revenue",
+    "beneficio": "Profit",
+    "activos": "In stock",
+    "vendidos": "Sold",
+    "mejorPlataforma": "Best platform",
+    "ultimosArticulos": "Recent items",
+    "sinArticulos": "No items yet. Scan your first one!",
+    "sinVentas": "No sales yet."
+  },
+  "articulos": {
+    "titulo": "My items",
+    "buscar": "Search...",
+    "todos": "All",
+    "guardado": "Saved",
+    "publicado": "Listed",
+    "vendido": "Sold",
+    "vacio": "No items match this filter.",
+    "vacioTodo": "Still empty. Scan your first item!"
+  },
+  "escanear": {
+    "titulo": "Scan item",
+    "subtitulo": "Take a photo or upload an image to identify the item",
+    "hacerFoto": "Take photo",
+    "subirImagen": "Upload image",
+    "analizando": "Analyzing...",
+    "manualTitle": "Add manually",
+    "nuevo": "New item"
+  },
+  "panel": {
+    "titulo": "Profit dashboard",
+    "totalInvertido": "Total invested",
+    "totalFacturado": "Total revenue",
+    "beneficioNeto": "Net profit",
+    "margenMedio": "Avg margin",
+    "porPlataforma": "By platform",
+    "sinDatos": "Sell items to see statistics.",
+    "articulosVendidos": "items sold"
+  },
+  "perfil": {
+    "titulo": "Profile",
+    "idioma": "Language",
+    "moneda": "Currency",
+    "plan": "Your plan",
+    "comisiones": "Platform fees",
+    "comisionesDesc": "Current rates for each platform.",
+    "exportar": "Export data (JSON)",
+    "borrar": "Clear all data",
+    "borrarConfirm": "Delete everything? This cannot be undone.",
+    "version": "Version"
+  },
+  "item": {
+    "nombre": "Item name",
+    "categoria": "Category",
+    "foto": "Photo",
+    "precioCompra": "Purchase price (€)",
+    "precioVentaEst": "Estimated sale price (€)",
+    "precioVentaReal": "Actual sale price (€)",
+    "plataforma": "Platform",
+    "envioEst": "Estimated shipping (€)",
+    "envioReal": "Actual shipping (€)",
+    "notas": "Notes (optional)",
+    "estado": "Status",
+    "añadido": "Added",
+    "vendidoEl": "Sold on",
+    "desglose": "Profit breakdown",
+    "comision": "Platform commission",
+    "totalGastos": "Total fees + shipping",
+    "beneficioNeto": "Net profit",
+    "margen": "Margin",
+    "guardar": "Save item",
+    "editar": "Edit",
+    "eliminar": "Delete",
+    "marcarVendido": "Mark as sold",
+    "marcarPublicado": "Mark as listed",
+    "marcarGuardado": "Move to saved",
+    "confirmarEliminar": "Delete this item? This cannot be undone.",
+    "cancelar": "Cancel",
+    "confirmar": "Confirm",
+    "analyzeAI": "Analyze with AI",
+    "analyzingAI": "Analyzing...",
+    "aiResult": "AI suggestion",
+    "aiApply": "Apply suggestion"
+  },
+  "venta": {
+    "titulo": "Record sale",
+    "descripcion": "Enter the actual data to calculate your final profit.",
+    "plataformaUsada": "Platform you sold on",
+    "confirmar": "Confirm sale"
+  },
+  "categorias": {
+    "ropa": "Clothing & fashion",
+    "electronica": "Electronics",
+    "hogar": "Home & decor",
+    "juguetes": "Toys",
+    "deporte": "Sports",
+    "libros": "Books & collectibles",
+    "otro": "Other"
+  },
+  "status": {
+    "available": "Saved",
+    "reserved": "Listed",
+    "sold": "Sold"
+  },
+  "planes": {
+    "titulo": "Plans",
+    "free": "Free",
+    "pro": "Pro",
+    "business": "Business",
+    "freeDesc": "Up to 20 items. No AI.",
+    "proDesc": "Unlimited items. AI enabled. Export CSV.",
+    "businessDesc": "Everything above + advanced analytics + team.",
+    "porMes": "/month",
+    "actual": "Current plan",
+    "mejorar": "Upgrade to Pro",
+    "iaLocked": "AI requires the Pro plan or above.",
+    "limiteAlcanzado": "You have reached the 20-item limit of the free plan."
+  },
+  "errores": {
+    "obligatorio": "This field is required.",
+    "numeroPositivo": "Must be a number greater than 0.",
+    "minCero": "Cannot be negative.",
+    "fotoGrande": "Photo is too large. Maximum 5 MB.",
+    "generico": "An error occurred. Please try again."
+  }
+}

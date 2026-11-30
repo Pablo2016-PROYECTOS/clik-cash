@@ -1,0 +1,138 @@
+{
+  "app": { "name": "ClikCash", "tagline": "Un clic. Tu ganancia." },
+  "nav": {
+    "inicio": "Inicio",
+    "articulos": "Artículos",
+    "escanear": "Escanear",
+    "panel": "Panel",
+    "perfil": "Perfil"
+  },
+  "inicio": {
+    "saludo": "Hola 👋",
+    "resumen": "Tu resumen de hoy",
+    "invertido": "Invertido",
+    "facturado": "Facturado",
+    "beneficio": "Beneficio",
+    "activos": "En stock",
+    "vendidos": "Vendidos",
+    "mejorPlataforma": "Mejor plataforma",
+    "ultimosArticulos": "Últimos artículos",
+    "sinArticulos": "Todavía no hay artículos. ¡Escanea el primero!",
+    "sinVentas": "Aún no tienes ventas."
+  },
+  "articulos": {
+    "titulo": "Mis artículos",
+    "buscar": "Buscar...",
+    "todos": "Todos",
+    "guardado": "Guardado",
+    "publicado": "Publicado",
+    "vendido": "Vendido",
+    "vacio": "No hay artículos con este filtro.",
+    "vacioTodo": "Todavía vacío. ¡Escanea tu primer artículo!"
+  },
+  "escanear": {
+    "titulo": "Escanear artículo",
+    "subtitulo": "Haz una foto o sube una imagen para identificar el artículo",
+    "hacerFoto": "Hacer foto",
+    "subirImagen": "Subir imagen",
+    "analizando": "Analizando...",
+    "manualTitle": "Añadir manualmente",
+    "nuevo": "Nuevo artículo"
+  },
+  "panel": {
+    "titulo": "Panel de beneficios",
+    "totalInvertido": "Total invertido",
+    "totalFacturado": "Total facturado",
+    "beneficioNeto": "Beneficio neto",
+    "margenMedio": "Margen medio",
+    "porPlataforma": "Por plataforma",
+    "sinDatos": "Vende artículos para ver estadísticas.",
+    "articulosVendidos": "artículos vendidos"
+  },
+  "perfil": {
+    "titulo": "Perfil",
+    "idioma": "Idioma",
+    "moneda": "Moneda",
+    "plan": "Tu plan",
+    "comisiones": "Comisiones por plataforma",
+    "comisionesDesc": "Tarifas actuales de cada plataforma.",
+    "exportar": "Exportar datos (JSON)",
+    "borrar": "Borrar todos los datos",
+    "borrarConfirm": "¿Borrar todo? Esta acción no se puede deshacer.",
+    "version": "Versión"
+  },
+  "item": {
+    "nombre": "Nombre del artículo",
+    "categoria": "Categoría",
+    "foto": "Foto",
+    "precioCompra": "Precio de compra (€)",
+    "precioVentaEst": "Precio de venta estimado (€)",
+    "precioVentaReal": "Precio de venta real (€)",
+    "plataforma": "Plataforma",
+    "envioEst": "Envío estimado (€)",
+    "envioReal": "Envío real (€)",
+    "notas": "Notas (opcional)",
+    "estado": "Estado",
+    "añadido": "Añadido",
+    "vendidoEl": "Vendido el",
+    "desglose": "Desglose del beneficio",
+    "comision": "Comisión plataforma",
+    "totalGastos": "Total comisiones + envío",
+    "beneficioNeto": "Beneficio neto",
+    "margen": "Margen",
+    "guardar": "Guardar artículo",
+    "editar": "Editar",
+    "eliminar": "Eliminar",
+    "marcarVendido": "Marcar como vendido",
+    "marcarPublicado": "Marcar como publicado",
+    "marcarGuardado": "Mover a guardado",
+    "confirmarEliminar": "¿Eliminar este artículo? No se puede deshacer.",
+    "cancelar": "Cancelar",
+    "confirmar": "Confirmar",
+    "analyzeAI": "Analizar con IA",
+    "analyzingAI": "Analizando...",
+    "aiResult": "Sugerencia IA",
+    "aiApply": "Aplicar sugerencia"
+  },
+  "venta": {
+    "titulo": "Registrar venta",
+    "descripcion": "Introduce los datos reales para calcular el beneficio final.",
+    "plataformaUsada": "Plataforma donde vendiste",
+    "confirmar": "Confirmar venta"
+  },
+  "categorias": {
+    "ropa": "Ropa y moda",
+    "electronica": "Electrónica",
+    "hogar": "Hogar y decoración",
+    "juguetes": "Juguetes",
+    "deporte": "Deporte",
+    "libros": "Libros y coleccionables",
+    "otro": "Otro"
+  },
+  "status": {
+    "available": "Guardado",
+    "reserved": "Publicado",
+    "sold": "Vendido"
+  },
+  "planes": {
+    "titulo": "Planes",
+    "free": "Gratuito",
+    "pro": "Pro",
+    "business": "Business",
+    "freeDesc": "Hasta 20 artículos. Sin IA.",
+    "proDesc": "Artículos ilimitados. IA activada. Exportar CSV.",
+    "businessDesc": "Todo lo anterior + analíticas avanzadas + equipo.",
+    "porMes": "/mes",
+    "actual": "Plan actual",
+    "mejorar": "Mejorar a Pro",
+    "iaLocked": "La IA requiere el plan Pro o superior.",
+    "limiteAlcanzado": "Has alcanzado el límite de 20 artículos del plan gratuito."
+  },
+  "errores": {
+    "obligatorio": "Este campo es obligatorio.",
+    "numeroPositivo": "Debe ser un número mayor que 0.",
+    "minCero": "No puede ser negativo.",
+    "fotoGrande": "La foto es demasiado grande. Máximo 5 MB.",
+    "generico": "Ha ocurrido un error. Inténtalo de nuevo."
+  }
+}
