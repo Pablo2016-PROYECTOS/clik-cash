@@ -2,6 +2,7 @@ import { useState, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useStore } from '../store/useStore'
+import { supabase } from '../lib/supabase'
 import { PLATFORMS } from '../lib/platforms'
 import Calculadora from '../components/Calculadora'
 import type { Category, PlatformId } from '../types'
@@ -30,7 +31,7 @@ function Input({ className = '', ...props }: React.InputHTMLAttributes<HTMLInput
 export default function Escanear() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { addItem } = useStore()
+  const { addItem, profile } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [photo, setPhoto]       = useState<string | null>(null)
@@ -43,6 +44,7 @@ export default function Escanear() {
   const [notes, setNotes]       = useState('')
   const [errors, setErrors]     = useState<Record<string, string>>({})
   const [saving, setSaving]     = useState(false)
+  const [analyzing, setAnalyzing] = useState(false)
 
   const buy  = parseFloat(buyPrice)  || 0
   const sell = parseFloat(sellPrice) || 0
@@ -68,6 +70,37 @@ export default function Escanear() {
     if (ship < 0) e.shipping = t('errores.minCero')
     setErrors(e)
     return Object.keys(e).length === 0
+  }
+
+  async function analyzeWithAI() {
+    if (!photo) return
+    if (profile.plan === 'free') {
+      setErrors(e => ({ ...e, ai: 'Función exclusiva del plan Pro. Mejora tu plan desde Perfil.' }))
+      return
+    }
+    setAnalyzing(true)
+    setErrors(e => { const n = { ...e }; delete n.ai; return n })
+    try {
+      const { data, error } = await supabase.functions.invoke('analyze-item', {
+        body: { photoBase64: photo },
+      })
+      if (error || data?.error) {
+        const msg = data?.error === 'plan_required'
+          ? 'Necesitas el plan Pro para usar la IA.'
+          : 'No se pudo analizar la imagen. Inténtalo de nuevo.'
+        setErrors(e => ({ ...e, ai: msg }))
+        return
+      }
+      if (data.name)         setName(data.name)
+      if (data.category)     setCategory(data.category as Category)
+      if (data.sellPriceEst) setSellPrice(String(data.sellPriceEst))
+      if (data.platform)     setPlatform(data.platform as PlatformId)
+      if (data.notes)        setNotes(data.notes)
+    } catch {
+      setErrors(e => ({ ...e, ai: 'Error de conexión. Inténtalo de nuevo.' }))
+    } finally {
+      setAnalyzing(false)
+    }
   }
 
   async function handleSave() {
@@ -137,6 +170,39 @@ export default function Escanear() {
               onChange={e => { const f = e.target.files?.[0]; if (f) handlePhoto(f) }}
             />
           </Field>
+
+          {/* Botón IA — aparece solo cuando hay foto */}
+          {photo && (
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={analyzeWithAI}
+                disabled={analyzing}
+                className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-semibold transition-colors no-select ${
+                  profile.plan === 'free'
+                    ? 'bg-paper border border-line text-muted'
+                    : 'bg-deep text-white active:bg-deep/80'
+                }`}
+              >
+                {analyzing ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    Analizando...
+                  </>
+                ) : (
+                  <>
+                    ✦ Analizar con IA
+                    {profile.plan === 'free' && (
+                      <span className="text-xs bg-melocoton text-ink px-2 py-0.5 rounded-full ml-1 font-medium">Pro</span>
+                    )}
+                  </>
+                )}
+              </button>
+              {errors.ai && (
+                <p className="text-xs text-errDeep px-1">{errors.ai}</p>
+              )}
+            </div>
+          )}
 
           {/* Nombre */}
           <Field label={t('item.nombre')} error={errors.name}>
