@@ -40,13 +40,14 @@ Deno.serve(async (req) => {
       .eq('id', user.id)
       .single()
 
-    if (!profile || profile.plan === 'free') {
-      return json({ error: 'plan_required' })
-    }
+    if (!profile) return json({ error: 'profile_not_found' })
+    if (profile.plan === 'free') return json({ error: 'plan_required' })
 
     // 3. Leer foto del body
     const { photoBase64 } = await req.json()
-    if (!photoBase64) return json({ error: 'no_photo' })
+    if (!photoBase64 || typeof photoBase64 !== 'string') return json({ error: 'no_photo' })
+    // Límite servidor: 3 MB foto → ~4 MB base64 → permitimos hasta 6 M chars
+    if (photoBase64.length > 6_000_000) return json({ error: 'photo_too_large' })
 
     const mediaType = (photoBase64.match(/^data:(image\/\w+);base64,/) ?? [])[1] ?? 'image/jpeg'
     const base64Data = photoBase64.replace(/^data:image\/\w+;base64,/, '')

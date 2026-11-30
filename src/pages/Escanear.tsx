@@ -85,9 +85,12 @@ export default function Escanear() {
         body: { photoBase64: photo },
       })
       if (error || data?.error) {
-        const msg = data?.error === 'plan_required'
-          ? 'Necesitas el plan Pro para usar la IA.'
-          : 'No se pudo analizar la imagen. Inténtalo de nuevo.'
+        const msg =
+          data?.error === 'plan_required' || data?.error === 'profile_not_found'
+            ? 'Necesitas el plan Pro para usar la IA.'
+            : data?.error === 'photo_too_large'
+            ? 'La foto es demasiado grande. Usa una imagen más pequeña.'
+            : 'No se pudo analizar la imagen. Inténtalo de nuevo.'
         setErrors(e => ({ ...e, ai: msg }))
         return
       }
