@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
 import { useStore } from '../store/useStore'
@@ -8,8 +9,22 @@ import type { Currency } from '../types'
 
 export default function Perfil() {
   const { t } = useTranslation()
-  const { profile, items, updateProfile, removeItem } = useStore()
+  const { user, profile, items, updateProfile, removeItem, loadAll } = useStore()
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [confirmClear, setConfirmClear] = useState(false)
+
+  // Volver desde Stripe con pago completado
+  const upgraded = searchParams.get('upgraded') === '1'
+  useEffect(() => {
+    if (upgraded) {
+      // Recargar perfil desde Supabase para ver el plan actualizado por el webhook
+      setTimeout(() => {
+        loadAll()
+        setSearchParams({}, { replace: true })
+      }, 1500)
+    }
+  }, [upgraded]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleLanguage(lang: 'es' | 'en') {
     i18n.changeLanguage(lang)
@@ -47,7 +62,19 @@ export default function Perfil() {
 
   return (
     <div className="p-4 pt-6 pb-6 flex flex-col gap-5">
-      <h1 className="text-xl font-bold text-ink">{t('perfil.titulo')}</h1>
+      <div>
+        <h1 className="text-xl font-bold text-ink">{t('perfil.titulo')}</h1>
+        {user?.email && (
+          <p className="text-xs text-muted mt-0.5">{user.email}</p>
+        )}
+      </div>
+
+      {/* Banner de pago completado */}
+      {upgraded && (
+        <div className="bg-salvia border border-salviaMedia rounded-xl px-4 py-3 text-sm text-deep font-medium">
+          ✅ Pago recibido. Tu plan se actualizará en unos segundos.
+        </div>
+      )}
 
       {/* Idioma */}
       <section>
@@ -103,7 +130,10 @@ export default function Perfil() {
             </span>
           </div>
           {profile.plan === 'free' && (
-            <button className="w-full mt-3 bg-ink text-white font-semibold py-3 rounded-xl text-sm no-select">
+            <button
+              onClick={() => navigate('/planes')}
+              className="w-full mt-3 bg-ink text-white font-semibold py-3 rounded-xl text-sm no-select"
+            >
               {t('planes.mejorar')} →
             </button>
           )}

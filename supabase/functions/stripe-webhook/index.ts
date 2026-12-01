@@ -1,0 +1,99 @@
+// ClikCash — Edge Function: stripe-webhook
+// Recibe eventos de Stripe y actualiza el plan del usuario en Supabase.
+// Secrets necesarios: STRIPE_WEBHOOK_SECRET, SUPABASE_SERVICE_ROLE_KEY
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+// Comparación de cadenas en tiempo constante (previene timing attacks)
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let result = 0
+  for (let i = 0; i < a.length; i++) result |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return result === 0
+}
+
+async function verifyStripeSignature(payload: string, sigHeader: string, secret: string): Promise<boolean> {
+  const parts: Record<string, string> = {}
+  for (const item of sigHeader.split(',')) {
+    const [k, v] = item.split('=')
+    parts[k] = v
+  }
+
+  if (!parts.t || !parts.v1) return false
+
+  // Protección anti-replay: rechazar webhooks de más de 5 minutos
+  const tolerance = 300
+  if (Math.abs(Math.floor(Date.now() / 1000) - parseInt(parts.t, 10)) > tolerance) return false
+
+  const signed = `${parts.t}.${payload}`
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signed))
+  const hex = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('')
+
+  return safeEqual(hex, parts.v1)
+}
+
+Deno.serve(async (req) => {
+  try {
+    const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')
+    if (!webhookSecret) {
+      console.error('STRIPE_WEBHOOK_SECRET no configurado')
+      return new Response('Not configured', { status: 500 })
+    }
+
+    const sigHeader = req.headers.get('stripe-signature')
+    if (!sigHeader) return new Response('Missing signature', { status: 400 })
+
+    const rawBody = await req.text()
+    const valid = await verifyStripeSignature(rawBody, sigHeader, webhookSecret)
+    if (!valid) return new Response('Invalid signature', { status: 400 })
+
+    const event = JSON.parse(rawBody)
+
+    // Pago completado → activar plan
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object
+      const userId  = session.metadata?.user_id as string | undefined
+      const plan    = session.metadata?.plan    as string | undefined
+
+      if (userId && (plan === 'pro' || plan === 'business')) {
+        const supabaseAdmin = createClient(
+          Deno.env.get('SUPABASE_URL')!,
+          Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        )
+        const { error } = await supabaseAdmin
+          .from('profiles')
+          .update({ plan })
+          .eq('id', userId)
+
+        if (error) {
+          console.error('Error actualizando plan:', error)
+          return new Response('DB error', { status: 500 })
+        }
+        console.log(`Plan actualizado a '${plan}' para usuario ${userId}`)
+      }
+    }
+
+    // Suscripción cancelada → volver a free
+    if (event.type === 'customer.subscription.deleted') {
+      const sub    = event.data.object
+      const custId = sub.customer as string
+
+      // Buscar usuario por stripe_customer_id (si se implementa) o por email
+      // Por ahora logueamos el evento para seguimiento manual
+      console.log(`Suscripción cancelada para Stripe customer ${custId}`)
+    }
+
+    return new Response('ok', { status: 200 })
+
+  } catch (e) {
+    console.error('stripe-webhook error:', e)
+    return new Response('Error', { status: 500 })
+  }
+})
