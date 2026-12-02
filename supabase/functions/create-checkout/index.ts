@@ -49,7 +49,6 @@ Deno.serve(async (req) => {
     const appUrl = Deno.env.get('APP_URL') ?? 'https://clik-cash.vercel.app'
     const params = new URLSearchParams()
     params.set('mode', 'subscription')
-    params.set('payment_method_types[]', 'card')
     params.set('line_items[0][price]', priceId)
     params.set('line_items[0][quantity]', '1')
     params.set('success_url', `${appUrl}/perfil?upgraded=1`)
