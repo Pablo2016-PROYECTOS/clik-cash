@@ -4,6 +4,16 @@ import type { User } from '@supabase/supabase-js'
 import type { Item, UserProfile } from '../types'
 import { nanoid } from 'nanoid'
 
+// ── Convierte base64 a Blob para subir a Storage ──
+function base64ToBlob(base64: string): { blob: Blob; ext: string } {
+  const [meta, data] = base64.split(',')
+  const mimeType = meta.match(/:(.*?);/)?.[1] ?? 'image/jpeg'
+  const binary = atob(data)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return { blob: new Blob([bytes], { type: mimeType }), ext: mimeType.split('/')[1] || 'jpg' }
+}
+
 // ── mapeo Postgres (snake_case) ↔ TypeScript (camelCase) ──
 function dbToItem(row: Record<string, unknown>): Item {
   return {
@@ -11,6 +21,7 @@ function dbToItem(row: Record<string, unknown>): Item {
     name:          row.name as string,
     category:      row.category as Item['category'],
     photoBase64:   (row.photo_base64 as string | null) ?? null,
+    photoUrl:      (row.photo_url as string | null) ?? undefined,
     buyPrice:      Number(row.buy_price),
     sellPriceEst:  Number(row.sell_price_est),
     sellPriceReal: row.sell_price_real != null ? Number(row.sell_price_real) : undefined,
@@ -73,12 +84,33 @@ export const useStore = create<Store>((set, get) => ({
     const { user } = get()
     if (!user) throw new Error('No auth')
     const id = nanoid()
+
+    // Subir foto a Storage (nuevo comportamiento)
+    let photoUrl: string | null = null
+    if (itemData.photoBase64) {
+      try {
+        const { blob, ext } = base64ToBlob(itemData.photoBase64)
+        const path = `${user.id}/${id}.${ext}`
+        const { error: uploadError } = await supabase.storage
+          .from('item-photos')
+          .upload(path, blob, { upsert: true })
+        if (!uploadError) {
+          const { data: { publicUrl } } = supabase.storage
+            .from('item-photos')
+            .getPublicUrl(path)
+          photoUrl = publicUrl
+        }
+      } catch {
+        // Si falla el upload, continúa sin foto (no bloquea guardar)
+      }
+    }
+
     const row = {
       id,
       user_id:         user.id,
       name:            itemData.name,
       category:        itemData.category,
-      photo_base64:    itemData.photoBase64 ?? null,
+      photo_url:       photoUrl,
       buy_price:       itemData.buyPrice,
       sell_price_est:  itemData.sellPriceEst,
       platform:        itemData.platform,
@@ -88,7 +120,8 @@ export const useStore = create<Store>((set, get) => ({
     }
     const { data, error } = await supabase.from('items').insert(row).select().single()
     if (error) throw error
-    const newItem = dbToItem(data)
+    // Preservar base64 en memoria para mostrar preview inmediato sin re-fetch
+    const newItem = { ...dbToItem(data), photoBase64: itemData.photoBase64 ?? null }
     set(s => ({ items: [newItem, ...s.items] }))
     return newItem
   },

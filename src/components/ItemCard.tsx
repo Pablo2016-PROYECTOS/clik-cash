@@ -24,8 +24,8 @@ export default function ItemCard({ item, view = 'grid' }: Props) {
         className="flex items-center gap-3 bg-white rounded-xl p-3 border border-line shadow-card"
       >
         <div className="w-14 h-14 rounded-xl overflow-hidden bg-paper flex-shrink-0">
-          {item.photoBase64
-            ? <img src={item.photoBase64} alt={item.name} className="w-full h-full object-cover" />
+          {(item.photoUrl ?? item.photoBase64)
+            ? <img src={item.photoUrl ?? item.photoBase64!} alt={item.name} className="w-full h-full object-cover" />
             : <div className="w-full h-full flex items-center justify-center text-2xl">📦</div>
           }
         </div>
@@ -50,8 +50,8 @@ export default function ItemCard({ item, view = 'grid' }: Props) {
       className="bg-white rounded-2xl border border-line shadow-card overflow-hidden"
     >
       <div className="aspect-square bg-paper">
-        {item.photoBase64
-          ? <img src={item.photoBase64} alt={item.name} className="w-full h-full object-cover" />
+        {(item.photoUrl ?? item.photoBase64)
+          ? <img src={item.photoUrl ?? item.photoBase64!} alt={item.name} className="w-full h-full object-cover" />
           : <div className="w-full h-full flex items-center justify-center text-4xl">📦</div>
         }
       </div>

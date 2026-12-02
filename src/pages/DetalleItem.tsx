@@ -82,9 +82,9 @@ export default function DetalleItem() {
       </div>
 
       {/* Foto */}
-      {item.photoBase64 && (
+      {(item.photoUrl ?? item.photoBase64) && (
         <div className="mx-4 rounded-2xl overflow-hidden bg-paper max-h-64">
-          <img src={item.photoBase64} alt={item.name} className="w-full h-full object-contain" />
+          <img src={item.photoUrl ?? item.photoBase64!} alt={item.name} className="w-full h-full object-contain" />
         </div>
       )}
 

@@ -21,7 +21,8 @@ export interface Item {
   id: string
   name: string
   category: Category
-  photoBase64: string | null
+  photoBase64: string | null  // legacy: artículos antiguos guardados en DB
+  photoUrl?: string           // nuevo: artículos subidos a Supabase Storage
   buyPrice: number
   sellPriceEst: number
   sellPriceReal?: number
