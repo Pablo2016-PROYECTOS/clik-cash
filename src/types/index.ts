@@ -43,6 +43,10 @@ export interface UserProfile {
   stripeCustomerId?: string
 }
 
+// Solo estos campos puede actualizar el usuario desde el cliente.
+// plan y stripeCustomerId son de solo lectura para el usuario (los gestiona el webhook de Stripe).
+export type UserProfilePatch = Pick<UserProfile, 'language' | 'currency'>
+
 export interface PlatformConfig {
   id: PlatformId
   nameEs: string

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
 import type { User } from '@supabase/supabase-js'
-import type { Item, UserProfile } from '../types'
+import type { Item, UserProfile, UserProfilePatch } from '../types'
 import { nanoid } from 'nanoid'
 
 // ── Convierte base64 a Blob para subir a Storage ──
@@ -51,7 +51,7 @@ interface Store {
   editItem:    (id: string, patch: Partial<Item>) => Promise<void>
   removeItem:  (id: string) => Promise<void>
   sellItem:    (id: string, price: number, shipping: number, platform?: Item['platform']) => Promise<void>
-  updateProfile: (patch: Partial<UserProfile>) => Promise<void>
+  updateProfile: (patch: UserProfilePatch) => Promise<void>
 }
 
 export const useStore = create<Store>((set, get) => ({
@@ -164,7 +164,7 @@ export const useStore = create<Store>((set, get) => ({
     await get().editItem(id, patch)
   },
 
-  async updateProfile(patch) {
+  async updateProfile(patch: UserProfilePatch) {
     const { user } = get()
     if (!user) return
     const { data, error } = await supabase
