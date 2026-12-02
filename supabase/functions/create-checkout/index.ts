@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     params.set('line_items[0][quantity]', '1')
     params.set('success_url', `${appUrl}/perfil?upgraded=1`)
     params.set('cancel_url', `${appUrl}/planes`)
-    params.set('customer_email', user.email!)
+    if (user.email) params.set('customer_email', user.email)
     params.set('metadata[user_id]', user.id)
     params.set('metadata[plan]', plan)
     // Traducción al español si Stripe lo soporta

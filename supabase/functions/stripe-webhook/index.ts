@@ -56,38 +56,47 @@ Deno.serve(async (req) => {
 
     const event = JSON.parse(rawBody)
 
-    // Pago completado → activar plan
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
+
+    // Pago completado → activar plan + guardar stripe_customer_id
     if (event.type === 'checkout.session.completed') {
-      const session = event.data.object
-      const userId  = session.metadata?.user_id as string | undefined
-      const plan    = session.metadata?.plan    as string | undefined
+      const session    = event.data.object
+      const userId     = session.metadata?.user_id  as string | undefined
+      const plan       = session.metadata?.plan      as string | undefined
+      const customerId = session.customer            as string | undefined
 
       if (userId && (plan === 'pro' || plan === 'business')) {
-        const supabaseAdmin = createClient(
-          Deno.env.get('SUPABASE_URL')!,
-          Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-        )
         const { error } = await supabaseAdmin
           .from('profiles')
-          .update({ plan })
+          .update({ plan, ...(customerId ? { stripe_customer_id: customerId } : {}) })
           .eq('id', userId)
 
         if (error) {
           console.error('Error actualizando plan:', error)
           return new Response('DB error', { status: 500 })
         }
-        console.log(`Plan actualizado a '${plan}' para usuario ${userId}`)
+        console.log(`Plan '${plan}' activado para usuario ${userId} (customer: ${customerId})`)
       }
     }
 
-    // Suscripción cancelada → volver a free
+    // Suscripción cancelada → revertir a free
     if (event.type === 'customer.subscription.deleted') {
-      const sub    = event.data.object
-      const custId = sub.customer as string
+      const sub        = event.data.object
+      const customerId = sub.customer as string
 
-      // Buscar usuario por stripe_customer_id (si se implementa) o por email
-      // Por ahora logueamos el evento para seguimiento manual
-      console.log(`Suscripción cancelada para Stripe customer ${custId}`)
+      const { error } = await supabaseAdmin
+        .from('profiles')
+        .update({ plan: 'free' })
+        .eq('stripe_customer_id', customerId)
+
+      if (error) {
+        console.error('Error revirtiendo plan:', error)
+        return new Response('DB error', { status: 500 })
+      }
+      console.log(`Plan revertido a 'free' para Stripe customer ${customerId}`)
     }
 
     return new Response('ok', { status: 200 })

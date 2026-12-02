@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore'
 import { supabase } from '../lib/supabase'
 import { PLATFORMS } from '../lib/platforms'
 import Calculadora from '../components/Calculadora'
+import { toast } from '../components/Toast'
 import type { Category, PlatformId } from '../types'
 
 const CATEGORIES: Category[] = ['ropa', 'electronica', 'hogar', 'juguetes', 'deporte', 'libros', 'otro']
@@ -121,6 +122,7 @@ export default function Escanear() {
         notes: notes.trim() || undefined,
         status: 'available',
       })
+      toast.success('Artículo guardado')
       navigate('/articulos')
     } catch {
       setErrors(e => ({ ...e, save: 'Error al guardar. Inténtalo de nuevo.' }))

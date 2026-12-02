@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore'
 import { calcBenefit, formatCurrency, getPlatform, PLATFORMS } from '../lib/platforms'
 import StatusBadge from '../components/StatusBadge'
 import Calculadora from '../components/Calculadora'
+import { toast } from '../components/Toast'
 import type { PlatformId } from '../types'
 
 export default function DetalleItem() {
@@ -19,6 +20,8 @@ export default function DetalleItem() {
   const [sellPrice, setSellPrice]       = useState('')
   const [sellShipping, setSellShipping] = useState('')
   const [sellPlatform, setSellPlatform] = useState<PlatformId | ''>('')
+  const [statusLoading, setStatusLoading] = useState(false)
+  const [sellLoading, setSellLoading]     = useState(false)
 
   if (!item) {
     return (
@@ -37,6 +40,7 @@ export default function DetalleItem() {
 
   async function handleDelete() {
     await removeItem(item!.id)
+    toast.success('Artículo eliminado')
     navigate('/articulos')
   }
 
@@ -44,8 +48,18 @@ export default function DetalleItem() {
     const sp = parseFloat(sellPrice)
     const ss = parseFloat(sellShipping) || 0
     if (!sp || sp <= 0) return
+    setSellLoading(true)
     await sellItem(item!.id, sp, ss, (sellPlatform as PlatformId) || item!.platform)
+    setSellLoading(false)
     setShowSellModal(false)
+    toast.success('¡Venta registrada!')
+  }
+
+  async function handleStatusChange(status: 'available' | 'reserved') {
+    setStatusLoading(true)
+    await editItem(item!.id, { status })
+    setStatusLoading(false)
+    toast.info(status === 'reserved' ? 'Marcado como publicado' : 'Marcado como guardado')
   }
 
   return (
@@ -137,18 +151,20 @@ export default function DetalleItem() {
           )}
           {item.status === 'available' && (
             <button
-              onClick={() => editItem(item.id, { status: 'reserved' })}
-              className="w-full bg-white border border-line text-ink font-medium py-3 rounded-xl no-select shadow-card"
+              onClick={() => handleStatusChange('reserved')}
+              disabled={statusLoading}
+              className="w-full bg-white border border-line text-ink font-medium py-3 rounded-xl no-select shadow-card disabled:opacity-50"
             >
-              {t('item.marcarPublicado')}
+              {statusLoading ? 'Guardando...' : t('item.marcarPublicado')}
             </button>
           )}
           {item.status === 'reserved' && (
             <button
-              onClick={() => editItem(item.id, { status: 'available' })}
-              className="w-full bg-white border border-line text-ink font-medium py-3 rounded-xl no-select shadow-card"
+              onClick={() => handleStatusChange('available')}
+              disabled={statusLoading}
+              className="w-full bg-white border border-line text-ink font-medium py-3 rounded-xl no-select shadow-card disabled:opacity-50"
             >
-              {t('item.marcarGuardado')}
+              {statusLoading ? 'Guardando...' : t('item.marcarGuardado')}
             </button>
           )}
         </div>
@@ -208,9 +224,10 @@ export default function DetalleItem() {
               </div>
               <button
                 onClick={handleSell}
-                className="w-full bg-ink text-white font-semibold py-3.5 rounded-xl no-select mt-1"
+                disabled={sellLoading}
+                className="w-full bg-ink text-white font-semibold py-3.5 rounded-xl no-select mt-1 disabled:opacity-60"
               >
-                {t('venta.confirmar')}
+                {sellLoading ? 'Guardando...' : t('venta.confirmar')}
               </button>
               <button
                 onClick={() => setShowSellModal(false)}

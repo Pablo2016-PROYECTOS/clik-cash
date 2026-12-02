@@ -64,7 +64,7 @@ export const useStore = create<Store>((set, get) => ({
     set({
       items:   (itemRows ?? []).map(dbToItem),
       profile: profileRow
-        ? { language: profileRow.language, currency: profileRow.currency, plan: profileRow.plan }
+        ? { language: profileRow.language, currency: profileRow.currency, plan: profileRow.plan, stripeCustomerId: profileRow.stripe_customer_id ?? undefined }
         : DEFAULT_PROFILE,
     })
   },
@@ -115,7 +115,8 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   async removeItem(id) {
-    await supabase.from('items').delete().eq('id', id)
+    const { error } = await supabase.from('items').delete().eq('id', id)
+    if (error) throw error
     set(s => ({ items: s.items.filter(i => i.id !== id) }))
   },
 
@@ -140,6 +141,6 @@ export const useStore = create<Store>((set, get) => ({
       .select()
       .single()
     if (error) throw error
-    set({ profile: { language: data.language, currency: data.currency, plan: data.plan } })
+    set({ profile: { language: data.language, currency: data.currency, plan: data.plan, stripeCustomerId: data.stripe_customer_id ?? undefined } })
   },
 }))

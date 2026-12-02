@@ -50,6 +50,34 @@ export default function Perfil() {
     URL.revokeObjectURL(url)
   }
 
+  function handleExportCSV() {
+    const headers = ['Nombre', 'Categoría', 'Plataforma', 'Estado', 'Precio compra', 'Precio venta est.', 'Precio venta real', 'Envío est.', 'Envío real', 'Notas', 'Añadido', 'Vendido el']
+    const rows = items.map(it => [
+      `"${it.name.replace(/"/g, '""')}"`,
+      it.category,
+      it.platform,
+      it.status,
+      it.buyPrice,
+      it.sellPriceEst,
+      it.sellPriceReal ?? '',
+      it.shippingEst,
+      it.shippingReal ?? '',
+      `"${(it.notes ?? '').replace(/"/g, '""')}"`,
+      new Date(it.createdAt).toLocaleDateString('es-ES'),
+      it.soldAt ? new Date(it.soldAt).toLocaleDateString('es-ES') : '',
+    ])
+    const csv = [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n')
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `clikcash-export-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
   async function handleLogout() {
     await supabase.auth.signOut()
   }
@@ -165,8 +193,16 @@ export default function Perfil() {
           onClick={handleExport}
           className="w-full bg-white border border-line text-ink font-medium py-3 rounded-xl text-sm shadow-card no-select"
         >
-          📤 {t('perfil.exportar')}
+          📤 {t('perfil.exportar')} (JSON)
         </button>
+        {profile.plan !== 'free' && (
+          <button
+            onClick={handleExportCSV}
+            className="w-full bg-white border border-line text-ink font-medium py-3 rounded-xl text-sm shadow-card no-select"
+          >
+            📊 Exportar CSV
+          </button>
+        )}
         <button
           onClick={() => setConfirmClear(true)}
           className="w-full bg-white border border-err/60 text-errDeep font-medium py-3 rounded-xl text-sm no-select"

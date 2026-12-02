@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from
 import { supabase } from './lib/supabase'
 import { useStore } from './store/useStore'
 import NavBar from './components/NavBar'
+import ToastContainer from './components/Toast'
 import Auth from './pages/Auth'
 import Inicio from './pages/Inicio'
 import Articulos from './pages/Articulos'
@@ -74,6 +75,7 @@ function AppShell() {
         </Routes>
       </main>
       {user && <NavBar />}
+      <ToastContainer />
     </div>
   )
 }
