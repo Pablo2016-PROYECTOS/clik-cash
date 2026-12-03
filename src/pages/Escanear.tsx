@@ -32,7 +32,7 @@ function Input({ className = '', ...props }: React.InputHTMLAttributes<HTMLInput
 export default function Escanear() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { addItem, profile } = useStore()
+  const { addItem } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [photo, setPhoto]       = useState<string | null>(null)
@@ -75,10 +75,6 @@ export default function Escanear() {
 
   async function analyzeWithAI() {
     if (!photo) return
-    if (profile.plan === 'free') {
-      setErrors(e => ({ ...e, ai: 'Función exclusiva del plan Pro. Mejora tu plan desde Perfil.' }))
-      return
-    }
     setAnalyzing(true)
     setErrors(e => { const n = { ...e }; delete n.ai; return n })
     try {
@@ -87,9 +83,7 @@ export default function Escanear() {
       })
       if (error || data?.error) {
         const msg =
-          data?.error === 'plan_required' || data?.error === 'profile_not_found'
-            ? 'Necesitas el plan Pro para usar la IA.'
-            : data?.error === 'photo_too_large'
+          data?.error === 'photo_too_large'
             ? 'La foto es demasiado grande. Usa una imagen más pequeña.'
             : 'No se pudo analizar la imagen. Inténtalo de nuevo.'
         setErrors(e => ({ ...e, ai: msg }))
@@ -183,11 +177,7 @@ export default function Escanear() {
                 type="button"
                 onClick={analyzeWithAI}
                 disabled={analyzing}
-                className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-semibold transition-colors no-select ${
-                  profile.plan === 'free'
-                    ? 'bg-paper border border-line text-muted'
-                    : 'bg-deep text-white active:bg-deep/80'
-                }`}
+                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-semibold transition-colors no-select bg-deep text-white active:bg-deep/80 disabled:opacity-60"
               >
                 {analyzing ? (
                   <>
@@ -195,12 +185,7 @@ export default function Escanear() {
                     Analizando...
                   </>
                 ) : (
-                  <>
-                    ✦ Analizar con IA
-                    {profile.plan === 'free' && (
-                      <span className="text-xs bg-melocoton text-ink px-2 py-0.5 rounded-full ml-1 font-medium">Pro</span>
-                    )}
-                  </>
+                  <>✦ Analizar con IA</>
                 )}
               </button>
               {errors.ai && (

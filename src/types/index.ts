@@ -34,6 +34,8 @@ export interface Item {
   notes?: string
   createdAt: string
   soldAt?: string
+  successFeePaid: boolean     // comisión de venta pagada a ClikCash
+  successFeeAmount: number    // importe cobrado (€)
 }
 
 export interface UserProfile {

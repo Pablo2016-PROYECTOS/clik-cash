@@ -61,24 +61,61 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
 
-    // Pago completado → activar plan + guardar stripe_customer_id
+    // Pago completado
     if (event.type === 'checkout.session.completed') {
       const session    = event.data.object
-      const userId     = session.metadata?.user_id  as string | undefined
-      const plan       = session.metadata?.plan      as string | undefined
-      const customerId = session.customer            as string | undefined
+      const type       = session.metadata?.type       as string | undefined
+      const userId     = session.metadata?.user_id    as string | undefined
+      const customerId = session.customer              as string | undefined
 
-      if (userId && (plan === 'pro' || plan === 'business')) {
+      // ── Comisión de venta (Success Fee) ──────────────────────────────────
+      if (type === 'success_fee') {
+        const itemId        = session.metadata?.item_id        as string | undefined
+        const sellPriceReal = parseFloat(session.metadata?.sell_price_real ?? '0')
+        const shippingReal  = parseFloat(session.metadata?.shipping_real   ?? '0')
+        const platform      = session.metadata?.platform        as string | undefined
+        const feeAmount     = parseFloat(session.metadata?.fee_amount      ?? '0')
+
+        if (!itemId) {
+          console.error('success_fee sin item_id')
+          return new Response('Missing item_id', { status: 400 })
+        }
+
         const { error } = await supabaseAdmin
-          .from('profiles')
-          .update({ plan, ...(customerId ? { stripe_customer_id: customerId } : {}) })
-          .eq('id', userId)
+          .from('items')
+          .update({
+            status:             'sold',
+            sell_price_real:    sellPriceReal,
+            shipping_real:      shippingReal,
+            ...(platform ? { platform } : {}),
+            sold_at:            new Date().toISOString(),
+            success_fee_paid:   true,
+            success_fee_amount: feeAmount,
+          })
+          .eq('id', itemId)
 
         if (error) {
-          console.error('Error actualizando plan:', error)
+          console.error('Error guardando venta con fee:', error)
           return new Response('DB error', { status: 500 })
         }
-        console.log(`Plan '${plan}' activado para usuario ${userId} (customer: ${customerId})`)
+        console.log(`Venta registrada con fee ${feeAmount}€ para item ${itemId}`)
+
+      // ── Upgrade de plan ───────────────────────────────────────────────────
+      } else {
+        const plan = session.metadata?.plan as string | undefined
+
+        if (userId && (plan === 'pro' || plan === 'business')) {
+          const { error } = await supabaseAdmin
+            .from('profiles')
+            .update({ plan, ...(customerId ? { stripe_customer_id: customerId } : {}) })
+            .eq('id', userId)
+
+          if (error) {
+            console.error('Error actualizando plan:', error)
+            return new Response('DB error', { status: 500 })
+          }
+          console.log(`Plan '${plan}' activado para usuario ${userId} (customer: ${customerId})`)
+        }
       }
     }
 

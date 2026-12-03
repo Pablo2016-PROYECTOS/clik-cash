@@ -33,17 +33,7 @@ Deno.serve(async (req) => {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return json({ error: 'no_auth' })
 
-    // 2. Verificar plan Pro/Business
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('plan')
-      .eq('id', user.id)
-      .single()
-
-    if (!profile) return json({ error: 'profile_not_found' })
-    if (profile.plan === 'free') return json({ error: 'plan_required' })
-
-    // 3. Leer foto del body
+    // 2. Leer foto del body
     const { photoBase64 } = await req.json()
     if (!photoBase64 || typeof photoBase64 !== 'string') return json({ error: 'no_photo' })
     // Límite servidor: 3 MB foto → ~4 MB base64 → permitimos hasta 6 M chars

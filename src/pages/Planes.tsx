@@ -12,9 +12,13 @@ const PLANS = [
     bg: 'bg-white border-line',
     features: [
       'Artículos ilimitados',
+      '✦ IA de valoración por foto (ilimitada)',
       '6 plataformas de reventa',
-      'Métricas y gráficos básicos',
+      'Calculadora de beneficio en tiempo real',
+      'Panel de métricas y gráficos',
       'Exportar JSON',
+      '3 primeras ventas sin comisión',
+      '8% del beneficio neto a partir de la 4ª venta',
     ],
   },
   {
@@ -26,7 +30,9 @@ const PLANS = [
     popular: true,
     features: [
       'Todo lo del plan Free',
-      '✦ IA de valoración por foto',
+      'Sin comisión de venta (ahorra el 8%)',
+      'Escáner de precios de mercado en tiempo real',
+      'Generador de anuncios con IA por plataforma',
       'Exportar CSV',
       'Soporte prioritario',
     ],
@@ -39,9 +45,10 @@ const PLANS = [
     bg: 'bg-melocoton border-deep/20',
     features: [
       'Todo lo del plan Pro',
+      'Radar de chollos: alertas de oportunidades',
+      'Informe semanal de tendencias IA',
       'Analíticas avanzadas',
-      'Multi-usuario (próximamente)',
-      'API de integración (próximamente)',
+      'Soporte VIP',
     ],
   },
 ]
@@ -89,7 +96,7 @@ export default function Planes() {
       </div>
 
       <p className="text-sm text-muted -mt-2">
-        Elige el plan que mejor se adapte a tu negocio de reventa.
+        ClikCash es gratis para siempre. Gana dinero vendiendo y nosotros ganamos contigo.
       </p>
 
       {error && (

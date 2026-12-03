@@ -28,10 +28,12 @@ function dbToItem(row: Record<string, unknown>): Item {
     platform:      row.platform as Item['platform'],
     shippingEst:   Number(row.shipping_est),
     shippingReal:  row.shipping_real != null ? Number(row.shipping_real) : undefined,
-    status:        row.status as Item['status'],
-    notes:         (row.notes as string | null) ?? undefined,
-    createdAt:     row.created_at as string,
-    soldAt:        (row.sold_at as string | null) ?? undefined,
+    status:           row.status as Item['status'],
+    notes:            (row.notes as string | null) ?? undefined,
+    createdAt:        row.created_at as string,
+    soldAt:           (row.sold_at as string | null) ?? undefined,
+    successFeePaid:   (row.success_fee_paid as boolean) ?? false,
+    successFeeAmount: row.success_fee_amount != null ? Number(row.success_fee_amount) : 0,
   }
 }
 
@@ -47,7 +49,7 @@ interface Store {
   setReady:    (v: boolean) => void
 
   loadAll:     () => Promise<void>
-  addItem:     (item: Omit<Item, 'id' | 'createdAt'>) => Promise<Item>
+  addItem:     (item: Omit<Item, 'id' | 'createdAt' | 'successFeePaid' | 'successFeeAmount'>) => Promise<Item>
   editItem:    (id: string, patch: Partial<Item>) => Promise<void>
   removeItem:  (id: string) => Promise<void>
   sellItem:    (id: string, price: number, shipping: number, platform?: Item['platform']) => Promise<void>
@@ -80,7 +82,7 @@ export const useStore = create<Store>((set, get) => ({
     })
   },
 
-  async addItem(itemData) {
+  async addItem(itemData: Omit<Item, 'id' | 'createdAt' | 'successFeePaid' | 'successFeeAmount'>) {
     const { user } = get()
     if (!user) throw new Error('No auth')
     const id = nanoid()
@@ -138,8 +140,10 @@ export const useStore = create<Store>((set, get) => ({
     if (patch.shippingEst    !== undefined) dbPatch.shipping_est    = patch.shippingEst
     if (patch.shippingReal   !== undefined) dbPatch.shipping_real   = patch.shippingReal
     if (patch.status         !== undefined) dbPatch.status          = patch.status
-    if (patch.notes          !== undefined) dbPatch.notes           = patch.notes
-    if (patch.soldAt         !== undefined) dbPatch.sold_at         = patch.soldAt
+    if (patch.notes             !== undefined) dbPatch.notes              = patch.notes
+    if (patch.soldAt            !== undefined) dbPatch.sold_at            = patch.soldAt
+    if (patch.successFeePaid    !== undefined) dbPatch.success_fee_paid   = patch.successFeePaid
+    if (patch.successFeeAmount  !== undefined) dbPatch.success_fee_amount = patch.successFeeAmount
 
     const { data, error } = await supabase.from('items').update(dbPatch).eq('id', id).select().single()
     if (error) throw error
