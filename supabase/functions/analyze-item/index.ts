@@ -1,5 +1,6 @@
 // ClikCash — Edge Function: analyze-item
 // Recibe una foto en base64, llama a Claude API y devuelve sugerencias de producto.
+// Si el usuario es Free, verifica y descuenta 1 crédito de IA.
 // Desplegada en Supabase Edge Functions (runtime Deno).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
@@ -9,8 +10,9 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-function json(data: unknown) {
+function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
+    status,
     headers: { ...CORS, 'Content-Type': 'application/json' },
   })
 }
@@ -22,7 +24,7 @@ Deno.serve(async (req) => {
   try {
     // 1. Verificar autenticación
     const auth = req.headers.get('Authorization')
-    if (!auth) return json({ error: 'no_auth' })
+    if (!auth) return json({ error: 'no_auth' }, 401)
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
@@ -31,18 +33,35 @@ Deno.serve(async (req) => {
     )
 
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return json({ error: 'no_auth' })
+    if (!user) return json({ error: 'no_auth' }, 401)
 
-    // 2. Leer foto del body
+    // 2. Leer perfil — plan y créditos
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('plan, ai_credits')
+      .eq('id', user.id)
+      .single()
+
+    const plan     = profile?.plan      ?? 'free'
+    const credits  = profile?.ai_credits ?? 0
+
+    // 3. Verificar créditos si plan Free
+    if (plan === 'free') {
+      if (credits <= 0) {
+        return json({ error: 'no_credits' }, 402)
+      }
+    }
+
+    // 4. Leer foto del body
     const { photoBase64 } = await req.json()
-    if (!photoBase64 || typeof photoBase64 !== 'string') return json({ error: 'no_photo' })
+    if (!photoBase64 || typeof photoBase64 !== 'string') return json({ error: 'no_photo' }, 400)
     // Límite servidor: 3 MB foto → ~4 MB base64 → permitimos hasta 6 M chars
-    if (photoBase64.length > 6_000_000) return json({ error: 'photo_too_large' })
+    if (photoBase64.length > 6_000_000) return json({ error: 'photo_too_large' }, 400)
 
     const mediaType = (photoBase64.match(/^data:(image\/\w+);base64,/) ?? [])[1] ?? 'image/jpeg'
     const base64Data = photoBase64.replace(/^data:image\/\w+;base64,/, '')
 
-    // 4. Llamar a Claude API
+    // 5. Llamar a Claude API
     const claudeRes = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -80,7 +99,7 @@ Analiza la foto y responde SOLO con este JSON (sin texto adicional, sin markdown
 
     if (!claudeRes.ok) {
       console.error('Claude API error:', await claudeRes.text())
-      return json({ error: 'api_error' })
+      return json({ error: 'api_error' }, 500)
     }
 
     const { content } = await claudeRes.json()
@@ -90,10 +109,18 @@ Analiza la foto y responde SOLO con este JSON (sin texto adicional, sin markdown
     const clean = text.replace(/^```json\s*/i, '').replace(/\s*```$/, '')
     const result = JSON.parse(clean)
 
+    // 6. Decrementar 1 crédito si plan Free (después de éxito, no antes)
+    if (plan === 'free') {
+      await supabase
+        .from('profiles')
+        .update({ ai_credits: credits - 1 })
+        .eq('id', user.id)
+    }
+
     return json(result)
 
   } catch (e) {
     console.error('Edge Function error:', e)
-    return json({ error: 'internal_error' })
+    return json({ error: 'internal_error' }, 500)
   }
 })

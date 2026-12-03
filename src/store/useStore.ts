@@ -37,7 +37,7 @@ function dbToItem(row: Record<string, unknown>): Item {
   }
 }
 
-const DEFAULT_PROFILE: UserProfile = { language: 'es', currency: 'EUR', plan: 'free' }
+const DEFAULT_PROFILE: UserProfile = { language: 'es', currency: 'EUR', plan: 'free', aiCredits: 20 }
 
 interface Store {
   user:        User | null
@@ -77,14 +77,21 @@ export const useStore = create<Store>((set, get) => ({
     set({
       items:   (itemRows ?? []).map(dbToItem),
       profile: profileRow
-        ? { language: profileRow.language, currency: profileRow.currency, plan: profileRow.plan, stripeCustomerId: profileRow.stripe_customer_id ?? undefined }
+        ? { language: profileRow.language, currency: profileRow.currency, plan: profileRow.plan, stripeCustomerId: profileRow.stripe_customer_id ?? undefined, aiCredits: profileRow.ai_credits ?? 20 }
         : DEFAULT_PROFILE,
     })
   },
 
   async addItem(itemData: Omit<Item, 'id' | 'createdAt' | 'successFeePaid' | 'successFeeAmount'>) {
-    const { user } = get()
+    const { user, items, profile } = get()
     if (!user) throw new Error('No auth')
+
+    // Plan Free: máximo 5 artículos activos simultáneos
+    if (profile.plan === 'free') {
+      const activeCount = items.filter(i => i.status !== 'sold').length
+      if (activeCount >= 5) throw new Error('slot_limit')
+    }
+
     const id = nanoid()
 
     // Subir foto a Storage (nuevo comportamiento)
@@ -178,6 +185,6 @@ export const useStore = create<Store>((set, get) => ({
       .select()
       .single()
     if (error) throw error
-    set({ profile: { language: data.language, currency: data.currency, plan: data.plan, stripeCustomerId: data.stripe_customer_id ?? undefined } })
+    set({ profile: { language: data.language, currency: data.currency, plan: data.plan, stripeCustomerId: data.stripe_customer_id ?? undefined, aiCredits: data.ai_credits ?? get().profile.aiCredits } })
   },
 }))

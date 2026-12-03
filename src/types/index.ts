@@ -43,6 +43,7 @@ export interface UserProfile {
   currency: Currency
   plan: Plan
   stripeCustomerId?: string
+  aiCredits: number    // créditos de IA disponibles (solo relevante en plan free)
 }
 
 // Solo estos campos puede actualizar el usuario desde el cliente.

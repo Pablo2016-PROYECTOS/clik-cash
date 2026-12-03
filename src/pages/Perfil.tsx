@@ -158,12 +158,25 @@ export default function Perfil() {
             </span>
           </div>
           {profile.plan === 'free' && (
-            <button
-              onClick={() => navigate('/planes')}
-              className="w-full mt-3 bg-ink text-white font-semibold py-3 rounded-xl text-sm no-select"
-            >
-              {t('planes.mejorar')} →
-            </button>
+            <>
+              <div className={`mt-3 flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium ${
+                profile.aiCredits <= 4
+                  ? 'bg-warn/20 border border-warn text-ink'
+                  : 'bg-salvia/40 border border-salviaMedia text-deep'
+              }`}>
+                <span>Créditos de IA disponibles</span>
+                <span className="font-bold text-sm">{profile.aiCredits}</span>
+              </div>
+              <p className="text-xs text-muted mt-1 px-0.5">
+                Cada análisis usa 1 crédito. Paga el success fee de una venta para ganar +15.
+              </p>
+              <button
+                onClick={() => navigate('/planes')}
+                className="w-full mt-3 bg-ink text-white font-semibold py-3 rounded-xl text-sm no-select"
+              >
+                {t('planes.mejorar')} →
+              </button>
+            </>
           )}
         </div>
       </section>

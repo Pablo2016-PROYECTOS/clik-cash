@@ -8,6 +8,8 @@ import Calculadora from '../components/Calculadora'
 import { toast } from '../components/Toast'
 import type { Category, PlatformId } from '../types'
 
+const LOW_CREDITS_THRESHOLD = 4
+
 const CATEGORIES: Category[] = ['ropa', 'electronica', 'hogar', 'juguetes', 'deporte', 'libros', 'otro']
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
@@ -32,7 +34,7 @@ function Input({ className = '', ...props }: React.InputHTMLAttributes<HTMLInput
 export default function Escanear() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { addItem } = useStore()
+  const { addItem, profile } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [photo, setPhoto]       = useState<string | null>(null)
@@ -82,11 +84,13 @@ export default function Escanear() {
         body: { photoBase64: photo },
       })
       if (error || data?.error) {
-        const msg =
-          data?.error === 'photo_too_large'
-            ? 'La foto es demasiado grande. Usa una imagen más pequeña.'
-            : 'No se pudo analizar la imagen. Inténtalo de nuevo.'
-        setErrors(e => ({ ...e, ai: msg }))
+        if (data?.error === 'no_credits') {
+          setErrors(e => ({ ...e, ai: 'no_credits' }))
+        } else if (data?.error === 'photo_too_large') {
+          setErrors(e => ({ ...e, ai: 'La foto es demasiado grande. Usa una imagen más pequeña.' }))
+        } else {
+          setErrors(e => ({ ...e, ai: 'No se pudo analizar la imagen. Inténtalo de nuevo.' }))
+        }
         return
       }
       if (data.name)         setName(data.name)
@@ -118,8 +122,11 @@ export default function Escanear() {
       })
       toast.success('Artículo guardado')
       navigate('/articulos')
-    } catch {
-      setErrors(e => ({ ...e, save: 'Error al guardar. Inténtalo de nuevo.' }))
+    } catch (err) {
+      const msg = err instanceof Error && err.message === 'slot_limit'
+        ? 'slot_limit'
+        : 'Error al guardar. Inténtalo de nuevo.'
+      setErrors(e => ({ ...e, save: msg }))
       setSaving(false)
     }
   }
@@ -170,13 +177,21 @@ export default function Escanear() {
             />
           </Field>
 
+          {/* Aviso de créditos bajos (plan Free, < 5 créditos restantes) */}
+          {profile.plan === 'free' && profile.aiCredits > 0 && profile.aiCredits <= LOW_CREDITS_THRESHOLD && (
+            <div className="bg-warn/20 border border-warn rounded-xl px-4 py-3 text-xs text-ink">
+              Te quedan <strong>{profile.aiCredits}</strong> análisis con IA.
+              Registra una venta para obtener +15 créditos.
+            </div>
+          )}
+
           {/* Botón IA — aparece solo cuando hay foto */}
           {photo && (
             <div className="flex flex-col gap-1">
               <button
                 type="button"
                 onClick={analyzeWithAI}
-                disabled={analyzing}
+                disabled={analyzing || (profile.plan === 'free' && profile.aiCredits <= 0)}
                 className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-semibold transition-colors no-select bg-deep text-white active:bg-deep/80 disabled:opacity-60"
               >
                 {analyzing ? (
@@ -184,13 +199,40 @@ export default function Escanear() {
                     <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
                     Analizando...
                   </>
+                ) : profile.plan === 'free' && profile.aiCredits <= 0 ? (
+                  <>Sin créditos de IA</>
                 ) : (
                   <>✦ Analizar con IA</>
                 )}
               </button>
-              {errors.ai && (
+              {errors.ai === 'no_credits' ? (
+                <div className="bg-err rounded-xl px-4 py-3 flex flex-col gap-2">
+                  <p className="text-xs text-errDeep font-medium">
+                    Has usado todos tus créditos de IA.
+                  </p>
+                  <p className="text-xs text-errDeep">
+                    Registra una venta para obtener +15 créditos, o mejora a Pro para IA ilimitada.
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate('/articulos?filter=sold')}
+                      className="flex-1 text-xs font-semibold py-2 rounded-lg bg-ink text-white no-select"
+                    >
+                      Ver artículos vendidos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/planes')}
+                      className="flex-1 text-xs font-semibold py-2 rounded-lg bg-deep text-white no-select"
+                    >
+                      Mejorar a Pro
+                    </button>
+                  </div>
+                </div>
+              ) : errors.ai ? (
                 <p className="text-xs text-errDeep px-1">{errors.ai}</p>
-              )}
+              ) : null}
             </div>
           )}
 
@@ -276,9 +318,25 @@ export default function Escanear() {
             />
           </Field>
 
-          {errors.save && (
+          {errors.save === 'slot_limit' ? (
+            <div className="bg-err rounded-xl px-4 py-3 flex flex-col gap-2">
+              <p className="text-sm text-errDeep font-medium">
+                Has alcanzado el límite de 5 artículos activos del plan Free.
+              </p>
+              <p className="text-xs text-errDeep">
+                Vende uno de los artículos actuales o mejora a Pro para artículos ilimitados.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/planes')}
+                className="text-xs font-semibold py-2 rounded-lg bg-deep text-white no-select"
+              >
+                Mejorar a Pro
+              </button>
+            </div>
+          ) : errors.save ? (
             <p className="bg-err text-errDeep text-sm rounded-xl px-4 py-3">{errors.save}</p>
-          )}
+          ) : null}
 
           <button
             onClick={handleSave}

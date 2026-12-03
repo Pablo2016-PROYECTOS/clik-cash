@@ -73,6 +73,7 @@ const DEFAULT_PROFILE: UserProfile = {
   language: 'es',
   currency: 'EUR',
   plan: 'free',
+  aiCredits: 20,
 }
 
 export function getProfile(): UserProfile {

@@ -100,6 +100,20 @@ Deno.serve(async (req) => {
         }
         console.log(`Venta registrada con fee ${feeAmount}€ para item ${itemId}`)
 
+        // Sumar +15 créditos de IA al usuario como recompensa por el pago
+        if (userId) {
+          const { error: creditsError } = await supabaseAdmin.rpc('add_ai_credits', {
+            p_user_id: userId,
+            p_amount:  15,
+          })
+          if (creditsError) {
+            // No bloqueante: la venta ya está registrada, solo registramos el error
+            console.error('Error sumando créditos de IA:', creditsError)
+          } else {
+            console.log(`+15 créditos de IA sumados al usuario ${userId}`)
+          }
+        }
+
       // ── Upgrade de plan ───────────────────────────────────────────────────
       } else {
         const plan = session.metadata?.plan as string | undefined
