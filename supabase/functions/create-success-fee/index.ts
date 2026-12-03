@@ -7,14 +7,20 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 const FEE_RATE = 0.08  // 8% del beneficio neto
 const MIN_FEE  = 0.50  // Mínimo 0,50€ para cubrir costes Stripe
 
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...CORS, 'Content-Type': 'application/json' },
   })
 }
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   try {
     // 1. Autenticación — requiere JWT del usuario
     const authHeader = req.headers.get('Authorization')
