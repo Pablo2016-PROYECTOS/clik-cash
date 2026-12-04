@@ -559,7 +559,7 @@ export default function DetalleItem() {
                       <div className="flex justify-between items-center mb-1.5">
                         <span className="text-xs font-semibold text-muted uppercase tracking-wide">Hashtags</span>
                         <button
-                          onClick={() => copyToClipboard(listingData.vinted.hashtags.map(h => `#${h}`).join(' '), 'vinted-tags')}
+                          onClick={() => copyToClipboard(listingData.vinted.hashtags.map(h => `#${h.replace(/^#/, '')}`).join(' '), 'vinted-tags')}
                           className="text-xs text-deep font-medium no-select"
                         >
                           {copiedField === 'vinted-tags' ? '✓ Copiado' : 'Copiar'}
@@ -568,7 +568,7 @@ export default function DetalleItem() {
                       <div className="flex flex-wrap gap-1.5">
                         {listingData.vinted.hashtags.map(tag => (
                           <span key={tag} className="text-xs bg-salvia text-deep px-2 py-1 rounded-full font-medium">
-                            #{tag}
+                            #{tag.replace(/^#/, '')}
                           </span>
                         ))}
                       </div>
@@ -579,7 +579,7 @@ export default function DetalleItem() {
                   <button
                     onClick={() => {
                       const tab = listingData[listingTab]
-                      const tags = listingTab === 'vinted' ? '\n\n' + listingData.vinted.hashtags.map(h => `#${h}`).join(' ') : ''
+                      const tags = listingTab === 'vinted' ? '\n\n' + listingData.vinted.hashtags.map(h => `#${h.replace(/^#/, '')}`).join(' ') : ''
                       copyToClipboard(`${tab.title}\n\n${tab.description}${tags}`, `${listingTab}-all`)
                     }}
                     className="w-full bg-deep text-white font-semibold py-3 rounded-xl no-select text-sm"
