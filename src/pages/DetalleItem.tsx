@@ -7,7 +7,7 @@ import { calcBenefit, formatCurrency, getPlatform, PLATFORMS } from '../lib/plat
 import StatusBadge from '../components/StatusBadge'
 import Calculadora from '../components/Calculadora'
 import { toast } from '../components/Toast'
-import type { PlatformId, MarketScanResult } from '../types'
+import type { PlatformId, MarketScanResult, ListingResult } from '../types'
 
 const FREE_SALE_LIMIT = 3   // ventas gratis antes de cobrar comisión
 const FEE_RATE        = 0.08 // 8% del beneficio neto
@@ -29,9 +29,14 @@ export default function DetalleItem() {
   const [statusLoading, setStatusLoading]   = useState(false)
   const [sellLoading, setSellLoading]       = useState(false)
   const [feeLoading, setFeeLoading]         = useState(false)
-  const [showMarketModal, setShowMarketModal] = useState(false)
-  const [marketLoading, setMarketLoading]   = useState(false)
-  const [marketData, setMarketData]         = useState<MarketScanResult | null>(null)
+  const [showMarketModal, setShowMarketModal]     = useState(false)
+  const [marketLoading, setMarketLoading]         = useState(false)
+  const [marketData, setMarketData]               = useState<MarketScanResult | null>(null)
+  const [showListingModal, setShowListingModal]   = useState(false)
+  const [listingLoading, setListingLoading]       = useState(false)
+  const [listingData, setListingData]             = useState<ListingResult | null>(null)
+  const [listingTab, setListingTab]               = useState<'wallapop' | 'vinted' | 'ebay' | 'milanuncios'>('wallapop')
+  const [copiedField, setCopiedField]             = useState<string | null>(null)
   // Datos pendientes de guardar hasta que el fee sea pagado
   const [pendingSell, setPendingSell] = useState<{
     price: number; shipping: number; platform: PlatformId; netProfit: number; feeAmount: number
@@ -77,6 +82,39 @@ export default function DetalleItem() {
     } finally {
       setMarketLoading(false)
     }
+  }
+
+  async function handleGenerateListing() {
+    setListingLoading(true)
+    setListingData(null)
+    setListingTab('wallapop')
+    setShowListingModal(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-listing', {
+        body: {
+          name:      item!.name,
+          category:  item!.category,
+          notes:     item!.notes,
+          sellPrice: item!.sellPriceEst,
+        },
+      })
+      if (error || data?.error) {
+        setListingData(null)
+      } else {
+        setListingData(data as ListingResult)
+      }
+    } catch {
+      setListingData(null)
+    } finally {
+      setListingLoading(false)
+    }
+  }
+
+  function copyToClipboard(text: string, field: string) {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedField(field)
+      setTimeout(() => setCopiedField(null), 2000)
+    })
   }
 
   async function handleDelete() {
@@ -248,6 +286,31 @@ export default function DetalleItem() {
             </button>
           )}
 
+          {/* Generador de anuncios — solo Pro/Business */}
+          {profile.plan !== 'free' ? (
+            <button
+              onClick={handleGenerateListing}
+              disabled={listingLoading}
+              className="w-full flex items-center justify-center gap-2 bg-white border border-line text-ink font-semibold py-3.5 rounded-xl no-select shadow-card disabled:opacity-60"
+            >
+              {listingLoading ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-ink/30 border-t-ink rounded-full animate-spin" />
+                  Generando anuncio...
+                </>
+              ) : (
+                <>✍ Crear anuncio</>
+              )}
+            </button>
+          ) : (
+            <button
+              onClick={() => navigate('/planes')}
+              className="w-full flex items-center justify-center gap-2 bg-paper border border-line text-muted font-medium py-3.5 rounded-xl no-select text-sm"
+            >
+              🔒 Crear anuncio — solo Pro
+            </button>
+          )}
+
           {item.status !== 'sold' && (
             <button
               onClick={() => setShowSellModal(true)}
@@ -404,6 +467,135 @@ export default function DetalleItem() {
                 Cancelar
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal generador de anuncios */}
+      {showListingModal && (
+        <div
+          className="fixed inset-0 bg-ink/50 flex items-end z-50"
+          onClick={() => setShowListingModal(false)}
+        >
+          <div
+            className="bg-white w-full max-w-[480px] mx-auto rounded-t-3xl p-6 max-h-[90vh] flex flex-col"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 bg-line rounded-full mx-auto mb-5 flex-shrink-0" />
+            <div className="flex items-center gap-2 mb-1 flex-shrink-0">
+              <span className="text-lg">✍</span>
+              <h2 className="text-lg font-bold text-ink">Crear anuncio</h2>
+            </div>
+            <p className="text-xs text-muted mb-4 truncate flex-shrink-0">"{item.name}"</p>
+
+            {listingLoading ? (
+              <div className="flex flex-col items-center py-8 gap-3">
+                <span className="w-8 h-8 border-2 border-line border-t-deep rounded-full animate-spin" />
+                <p className="text-sm text-muted">Generando anuncios con IA...</p>
+              </div>
+            ) : !listingData ? (
+              <div className="bg-err rounded-xl px-4 py-3 text-sm text-errDeep text-center">
+                No se pudo generar el anuncio. Inténtalo de nuevo.
+              </div>
+            ) : (
+              <div className="flex flex-col flex-1 overflow-hidden">
+                {/* Tabs de plataforma */}
+                <div className="flex gap-1 mb-4 bg-paper rounded-xl p-1 flex-shrink-0">
+                  {(['wallapop', 'vinted', 'ebay', 'milanuncios'] as const).map(tab => (
+                    <button
+                      key={tab}
+                      onClick={() => setListingTab(tab)}
+                      className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors no-select capitalize ${
+                        listingTab === tab
+                          ? 'bg-white text-ink shadow-card'
+                          : 'text-muted'
+                      }`}
+                    >
+                      {tab}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Contenido del tab activo */}
+                <div className="flex-1 overflow-y-auto flex flex-col gap-3">
+                  {/* Título */}
+                  <div>
+                    <div className="flex justify-between items-center mb-1.5">
+                      <span className="text-xs font-semibold text-muted uppercase tracking-wide">Título</span>
+                      <button
+                        onClick={() => copyToClipboard(listingData[listingTab].title, `${listingTab}-title`)}
+                        className="text-xs text-deep font-medium no-select"
+                      >
+                        {copiedField === `${listingTab}-title` ? '✓ Copiado' : 'Copiar'}
+                      </button>
+                    </div>
+                    <div className="bg-paper rounded-xl p-3 text-sm text-ink font-medium">
+                      {listingData[listingTab].title}
+                    </div>
+                    <p className="text-xs text-muted mt-1 text-right">
+                      {listingData[listingTab].title.length} caracteres
+                    </p>
+                  </div>
+
+                  {/* Descripción */}
+                  <div>
+                    <div className="flex justify-between items-center mb-1.5">
+                      <span className="text-xs font-semibold text-muted uppercase tracking-wide">Descripción</span>
+                      <button
+                        onClick={() => copyToClipboard(listingData[listingTab].description, `${listingTab}-desc`)}
+                        className="text-xs text-deep font-medium no-select"
+                      >
+                        {copiedField === `${listingTab}-desc` ? '✓ Copiado' : 'Copiar'}
+                      </button>
+                    </div>
+                    <div className="bg-paper rounded-xl p-3 text-sm text-ink whitespace-pre-wrap">
+                      {listingData[listingTab].description}
+                    </div>
+                  </div>
+
+                  {/* Hashtags (solo Vinted) */}
+                  {listingTab === 'vinted' && listingData.vinted.hashtags.length > 0 && (
+                    <div>
+                      <div className="flex justify-between items-center mb-1.5">
+                        <span className="text-xs font-semibold text-muted uppercase tracking-wide">Hashtags</span>
+                        <button
+                          onClick={() => copyToClipboard(listingData.vinted.hashtags.map(h => `#${h}`).join(' '), 'vinted-tags')}
+                          className="text-xs text-deep font-medium no-select"
+                        >
+                          {copiedField === 'vinted-tags' ? '✓ Copiado' : 'Copiar'}
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {listingData.vinted.hashtags.map(tag => (
+                          <span key={tag} className="text-xs bg-salvia text-deep px-2 py-1 rounded-full font-medium">
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Botón copiar todo */}
+                  <button
+                    onClick={() => {
+                      const tab = listingData[listingTab]
+                      const tags = listingTab === 'vinted' ? '\n\n' + listingData.vinted.hashtags.map(h => `#${h}`).join(' ') : ''
+                      copyToClipboard(`${tab.title}\n\n${tab.description}${tags}`, `${listingTab}-all`)
+                    }}
+                    className="w-full bg-deep text-white font-semibold py-3 rounded-xl no-select text-sm"
+                  >
+                    {copiedField === `${listingTab}-all` ? '✓ ¡Copiado todo!' : 'Copiar título + descripción'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <button
+              onClick={() => setShowListingModal(false)}
+              className="w-full text-muted py-3 text-sm no-select mt-2 flex-shrink-0"
+            >
+              Cerrar
+            </button>
           </div>
         </div>
       )}

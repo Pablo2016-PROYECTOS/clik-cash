@@ -68,6 +68,13 @@ export interface BenefitCalc {
   margin: number  // porcentaje
 }
 
+export interface ListingResult {
+  wallapop:    { title: string; description: string }
+  vinted:      { title: string; description: string; hashtags: string[] }
+  ebay:        { title: string; description: string }
+  milanuncios: { title: string; description: string }
+}
+
 export interface MarketScanResult {
   query: string
   wallapop: {
