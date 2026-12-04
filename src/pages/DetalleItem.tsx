@@ -7,7 +7,7 @@ import { calcBenefit, formatCurrency, getPlatform, PLATFORMS } from '../lib/plat
 import StatusBadge from '../components/StatusBadge'
 import Calculadora from '../components/Calculadora'
 import { toast } from '../components/Toast'
-import type { PlatformId } from '../types'
+import type { PlatformId, MarketScanResult } from '../types'
 
 const FREE_SALE_LIMIT = 3   // ventas gratis antes de cobrar comisión
 const FEE_RATE        = 0.08 // 8% del beneficio neto
@@ -26,9 +26,12 @@ export default function DetalleItem() {
   const [sellPrice, setSellPrice]       = useState('')
   const [sellShipping, setSellShipping] = useState('')
   const [sellPlatform, setSellPlatform] = useState<PlatformId | ''>('')
-  const [statusLoading, setStatusLoading] = useState(false)
-  const [sellLoading, setSellLoading]     = useState(false)
-  const [feeLoading, setFeeLoading]       = useState(false)
+  const [statusLoading, setStatusLoading]   = useState(false)
+  const [sellLoading, setSellLoading]       = useState(false)
+  const [feeLoading, setFeeLoading]         = useState(false)
+  const [showMarketModal, setShowMarketModal] = useState(false)
+  const [marketLoading, setMarketLoading]   = useState(false)
+  const [marketData, setMarketData]         = useState<MarketScanResult | null>(null)
   // Datos pendientes de guardar hasta que el fee sea pagado
   const [pendingSell, setPendingSell] = useState<{
     price: number; shipping: number; platform: PlatformId; netProfit: number; feeAmount: number
@@ -55,6 +58,26 @@ export default function DetalleItem() {
   const ship  = item.status === 'sold' ? (item.shippingReal  ?? item.shippingEst)  : item.shippingEst
   const { netProfit, margin } = calcBenefit(price, item.buyPrice, item.platform, ship)
   const profitable = netProfit >= 0
+
+  async function handleMarketScan() {
+    setMarketLoading(true)
+    setMarketData(null)
+    setShowMarketModal(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('market-scan', {
+        body: { query: item!.name },
+      })
+      if (error || data?.error) {
+        setMarketData(null)
+      } else {
+        setMarketData(data as MarketScanResult)
+      }
+    } catch {
+      setMarketData(null)
+    } finally {
+      setMarketLoading(false)
+    }
+  }
 
   async function handleDelete() {
     await removeItem(item!.id)
@@ -200,6 +223,31 @@ export default function DetalleItem() {
 
         {/* Acciones */}
         <div className="flex flex-col gap-2">
+          {/* Escáner de mercado — solo Pro/Business */}
+          {profile.plan !== 'free' ? (
+            <button
+              onClick={handleMarketScan}
+              disabled={marketLoading}
+              className="w-full flex items-center justify-center gap-2 bg-melocoton border border-line text-ink font-semibold py-3.5 rounded-xl no-select shadow-card disabled:opacity-60"
+            >
+              {marketLoading ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-ink/30 border-t-ink rounded-full animate-spin" />
+                  Buscando precios...
+                </>
+              ) : (
+                <>📊 Ver precio de mercado</>
+              )}
+            </button>
+          ) : (
+            <button
+              onClick={() => navigate('/planes')}
+              className="w-full flex items-center justify-center gap-2 bg-paper border border-line text-muted font-medium py-3.5 rounded-xl no-select text-sm"
+            >
+              🔒 Ver precio de mercado — solo Pro
+            </button>
+          )}
+
           {item.status !== 'sold' && (
             <button
               onClick={() => setShowSellModal(true)}
@@ -356,6 +404,137 @@ export default function DetalleItem() {
                 Cancelar
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal escáner de mercado */}
+      {showMarketModal && (
+        <div
+          className="fixed inset-0 bg-ink/50 flex items-end z-50"
+          onClick={() => setShowMarketModal(false)}
+        >
+          <div
+            className="bg-white w-full max-w-[480px] mx-auto rounded-t-3xl p-6 max-h-[85vh] overflow-y-auto"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 bg-line rounded-full mx-auto mb-5" />
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-lg">📊</span>
+              <h2 className="text-lg font-bold text-ink">Precio de mercado</h2>
+            </div>
+            <p className="text-xs text-muted mb-4 truncate">"{item.name}"</p>
+
+            {marketLoading ? (
+              <div className="flex flex-col items-center py-8 gap-3">
+                <span className="w-8 h-8 border-2 border-line border-t-deep rounded-full animate-spin" />
+                <p className="text-sm text-muted">Consultando Wallapop y eBay...</p>
+              </div>
+            ) : !marketData ? (
+              <div className="bg-err rounded-xl px-4 py-3 text-sm text-errDeep text-center">
+                No se pudieron obtener datos ahora. Inténtalo de nuevo.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {/* Recomendación destacada */}
+                {marketData.recommendation && (
+                  <div className="bg-salvia rounded-2xl p-4">
+                    <p className="text-xs font-semibold text-deep/60 uppercase tracking-wide mb-1">
+                      Precio recomendado
+                    </p>
+                    <p className="text-3xl font-bold text-deep">
+                      {marketData.recommendation.optimalPrice}€
+                    </p>
+                    <p className="text-xs text-deep/70 mt-2">
+                      {marketData.recommendation.reasoning}
+                    </p>
+                    <div className="flex gap-2 mt-3">
+                      <span className="text-xs bg-white/60 text-deep px-2 py-1 rounded-full font-medium capitalize">
+                        {marketData.recommendation.bestPlatform}
+                      </span>
+                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+                        marketData.recommendation.trend === 'subiendo'
+                          ? 'bg-deep/10 text-deep'
+                          : marketData.recommendation.trend === 'bajando'
+                          ? 'bg-err text-errDeep'
+                          : 'bg-white/60 text-muted'
+                      }`}>
+                        {marketData.recommendation.trend === 'subiendo' ? '↑' :
+                         marketData.recommendation.trend === 'bajando' ? '↓' : '→'} {marketData.recommendation.trend}
+                      </span>
+                      <span className="text-xs bg-white/60 text-muted px-2 py-1 rounded-full">
+                        confianza {marketData.recommendation.confidence}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Wallapop */}
+                {marketData.wallapop && (
+                  <div className="bg-paper rounded-xl p-4">
+                    <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-3">
+                      Wallapop España
+                    </p>
+                    <div className="grid grid-cols-3 gap-2 mb-3">
+                      {[
+                        { label: 'Anuncios', value: String(marketData.wallapop.count) },
+                        { label: 'Precio medio', value: `${marketData.wallapop.avgPrice}€` },
+                        { label: 'Rango', value: `${marketData.wallapop.minPrice}–${marketData.wallapop.maxPrice}€` },
+                      ].map(col => (
+                        <div key={col.label} className="text-center">
+                          <p className="text-sm font-bold text-ink">{col.value}</p>
+                          <p className="text-xs text-muted">{col.label}</p>
+                        </div>
+                      ))}
+                    </div>
+                    {marketData.wallapop.sample && marketData.wallapop.sample.length > 0 && (
+                      <div className="border-t border-line pt-3 flex flex-col gap-1.5">
+                        {marketData.wallapop.sample.map((s, i) => (
+                          <div key={i} className="flex justify-between text-xs">
+                            <span className="text-muted truncate flex-1 mr-2">{s.title}</span>
+                            <span className="font-semibold text-ink flex-shrink-0">{s.price}€</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* eBay */}
+                {marketData.ebay && (
+                  <div className="bg-paper rounded-xl p-4">
+                    <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-3">
+                      eBay España
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { label: 'Anuncios', value: String(marketData.ebay.activeCount) },
+                        { label: 'Precio medio', value: `${marketData.ebay.activeAvgPrice}€` },
+                        { label: 'Rango', value: `${marketData.ebay.activeMinPrice}–${marketData.ebay.activeMaxPrice}€` },
+                      ].map(col => (
+                        <div key={col.label} className="text-center">
+                          <p className="text-sm font-bold text-ink">{col.value}</p>
+                          <p className="text-xs text-muted">{col.label}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {!marketData.wallapop && !marketData.ebay && (
+                  <p className="text-sm text-muted text-center py-2">
+                    No se encontraron resultados en las plataformas.
+                  </p>
+                )}
+              </div>
+            )}
+
+            <button
+              onClick={() => setShowMarketModal(false)}
+              className="w-full text-muted py-3 text-sm no-select mt-4"
+            >
+              Cerrar
+            </button>
           </div>
         </div>
       )}

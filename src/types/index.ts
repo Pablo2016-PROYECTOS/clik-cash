@@ -67,3 +67,27 @@ export interface BenefitCalc {
   netProfit: number
   margin: number  // porcentaje
 }
+
+export interface MarketScanResult {
+  query: string
+  wallapop: {
+    count: number
+    avgPrice: number
+    minPrice: number
+    maxPrice: number
+    sample?: Array<{ title: string; price: number }>
+  } | null
+  ebay: {
+    activeCount: number
+    activeAvgPrice: number
+    activeMinPrice: number
+    activeMaxPrice: number
+  } | null
+  recommendation: {
+    optimalPrice: number
+    bestPlatform: string
+    reasoning: string
+    trend: 'subiendo' | 'estable' | 'bajando'
+    confidence: 'alta' | 'media' | 'baja'
+  } | null
+}
