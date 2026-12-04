@@ -17,6 +17,7 @@ interface RadarResult {
   opportunities: Opportunity[]
   totalFound: number
   filteredCount: number
+  source?: 'wallapop' | 'ai_estimate'
 }
 
 const PLATFORM_COLORS: Record<string, string> = {
@@ -205,6 +206,14 @@ export default function Radar() {
 
         {!loading && searched && result && (
           <div className="flex flex-col gap-3">
+            {/* Aviso fuente IA */}
+            {result.source === 'ai_estimate' && (
+              <div className="bg-melocoton/40 border border-melocoton rounded-xl px-4 py-2.5 text-xs text-ink flex items-center gap-2">
+                <span className="text-base">✦</span>
+                <span>Estimación basada en conocimiento de mercado IA — datos en tiempo real próximamente</span>
+              </div>
+            )}
+
             {/* Stats */}
             <div className="flex items-center justify-between px-1">
               <p className="text-xs text-muted">

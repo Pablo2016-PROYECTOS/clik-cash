@@ -2,8 +2,9 @@
 // Solo para usuarios Business.
 // Busca artículos en Wallapop con precio ≤ maxPrice,
 // estima el precio de reventa con Claude y filtra por margen mínimo.
+// Si Wallapop está bloqueado (IP cloud), usa Claude como fuente de datos.
 // Input:  { keywords: string, maxPrice: number, minMarginPct: number }
-// Output: { opportunities: Opportunity[], totalFound: number }
+// Output: { opportunities: Opportunity[], totalFound: number, filteredCount: number, source: 'wallapop'|'ai_estimate' }
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -55,13 +56,21 @@ Deno.serve(async (req) => {
     const maxPriceCap   = Math.min(Number(maxPrice)     || 100,  2000)
     const minMargin     = Math.min(Number(minMarginPct) || 20,   90)
 
-    // 4. Buscar en Wallapop
-    const wallapopItems = await searchWallapop(cleanKeywords, maxPriceCap)
+    // 4. Buscar en Wallapop (con fallback a IA si está bloqueado)
+    let wallapopItems = await searchWallapop(cleanKeywords, maxPriceCap)
+    let source: 'wallapop' | 'ai_estimate' = 'wallapop'
+
     if (!wallapopItems.length) {
-      return json({ opportunities: [], totalFound: 0, filteredCount: 0 })
+      // Wallapop bloqueado (IP cloud) → generar listings con Claude
+      wallapopItems = await generateAiListings(cleanKeywords, maxPriceCap)
+      source = 'ai_estimate'
     }
 
-    // 5. Pedir a Claude que estime el precio de reventa de los primeros 8 artículos
+    if (!wallapopItems.length) {
+      return json({ opportunities: [], totalFound: 0, filteredCount: 0, source })
+    }
+
+    // 5. Claude estima precio de reventa y filtra por margen
     const toAnalyze = wallapopItems.slice(0, 8)
     const opportunities = await analyzeOpportunities(toAnalyze, minMargin)
 
@@ -69,6 +78,7 @@ Deno.serve(async (req) => {
       opportunities,
       totalFound: wallapopItems.length,
       filteredCount: opportunities.length,
+      source,
     })
 
   } catch (e) {
@@ -97,10 +107,17 @@ async function searchWallapop(keywords: string, maxPrice: number): Promise<Walla
 
     const res = await fetch(url.toString(), {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebKit/537.36',
+        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1',
         'Accept': 'application/json, text/plain, */*',
         'Accept-Language': 'es-ES,es;q=0.9',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Origin': 'https://es.wallapop.com',
+        'Referer': 'https://es.wallapop.com/',
+        'sec-fetch-dest': 'empty',
+        'sec-fetch-mode': 'cors',
+        'sec-fetch-site': 'same-site',
         'DeviceOS': '1',
+        'appVersion': '65101',
       },
       signal: AbortSignal.timeout(8000),
     })
@@ -115,6 +132,54 @@ async function searchWallapop(keywords: string, maxPrice: number): Promise<Walla
         title:       String(i.title ?? '').slice(0, 80),
         price:       Number(i.price),
         description: String(i.description ?? '').slice(0, 200),
+      }))
+  } catch {
+    return []
+  }
+}
+
+// ─── Claude — genera listings cuando Wallapop está bloqueado ──────────────────
+
+async function generateAiListings(keywords: string, maxPrice: number): Promise<WallapopItem[]> {
+  const claudeRes = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': Deno.env.get('ANTHROPIC_API_KEY')!,
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 700,
+      messages: [{
+        role: 'user',
+        content: `Eres experto en el mercado de segunda mano español. Basándote en tu conocimiento del mercado actual, genera una lista de 7 artículos realistas que se encuentran habitualmente en Wallapop buscando "${keywords}" con precio máximo ${maxPrice}€.
+
+Los precios deben ser variados y realistas para el mercado de segunda mano español (distintos estados y condiciones, distintos precios dentro del rango).
+
+Responde SOLO con este JSON (sin texto extra ni markdown):
+[
+  {"title": "título del artículo", "price": precio_en_euros, "description": "estado/detalles breves"},
+  ...
+]`,
+      }],
+    }),
+    signal: AbortSignal.timeout(12000),
+  })
+
+  if (!claudeRes.ok) return []
+
+  try {
+    const { content } = await claudeRes.json()
+    const text = (content[0].text as string).trim()
+    const clean = text.replace(/^```json\s*/i, '').replace(/\s*```$/, '')
+    const items: Array<{ title: string; price: number; description?: string }> = JSON.parse(clean)
+    return items
+      .filter(i => Number(i.price) > 0 && Number(i.price) <= maxPrice)
+      .map(i => ({
+        title:       String(i.title).slice(0, 80),
+        price:       Number(i.price),
+        description: String(i.description || '').slice(0, 200),
       }))
   } catch {
     return []
@@ -154,7 +219,7 @@ async function analyzeOpportunities(
         role: 'user',
         content: `Eres experto en reventa en mercados de segunda mano españoles (Wallapop, Vinted, eBay).
 
-Analiza estos artículos encontrados en Wallapop y para cada uno estima cuánto se podría revender:
+Analiza estos artículos y para cada uno estima cuánto se podría revender en otra plataforma:
 
 ${itemsList}
 
@@ -169,7 +234,7 @@ Para cada artículo responde con un JSON de esta forma exacta (array):
   ...
 ]
 
-IMPORTANTE: Si un artículo no tiene margen de reventa realista (precio de compra ya es precio de mercado o está sobrevalorado), pon estimatedResell igual al precio de compra o menor.
+IMPORTANTE: Si un artículo no tiene margen de reventa realista, pon estimatedResell igual al precio de compra o menor.
 Responde SOLO con el JSON, sin texto extra ni markdown.`,
       }],
     }),
@@ -207,7 +272,6 @@ Responde SOLO con el JSON, sin texto extra ni markdown.`,
       }
     }
 
-    // Ordenar por margen descendente
     return results.sort((a, b) => b.estimatedMargin - a.estimatedMargin)
   } catch {
     return []
