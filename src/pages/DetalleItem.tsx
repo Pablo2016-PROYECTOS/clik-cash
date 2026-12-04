@@ -347,7 +347,7 @@ export default function DetalleItem() {
           onClick={() => setShowSellModal(false)}
         >
           <div
-            className="bg-white w-full max-w-[480px] mx-auto rounded-t-3xl p-6"
+            className="bg-white w-full max-w-[480px] mx-auto rounded-t-3xl px-6 pt-6 pb-20"
             onClick={e => e.stopPropagation()}
           >
             <div className="w-10 h-1 bg-line rounded-full mx-auto mb-5" />
@@ -413,7 +413,7 @@ export default function DetalleItem() {
       {/* Modal success fee */}
       {showFeeModal && pendingSell && (
         <div className="fixed inset-0 bg-ink/50 flex items-end z-50">
-          <div className="bg-white w-full max-w-[480px] mx-auto rounded-t-3xl p-6">
+          <div className="bg-white w-full max-w-[480px] mx-auto rounded-t-3xl px-6 pt-6 pb-20">
             <div className="w-10 h-1 bg-line rounded-full mx-auto mb-5" />
             {/* Cabecera */}
             <div className="text-center mb-5">
@@ -478,7 +478,7 @@ export default function DetalleItem() {
           onClick={() => setShowListingModal(false)}
         >
           <div
-            className="bg-white w-full max-w-[480px] mx-auto rounded-t-3xl p-6 max-h-[90vh] flex flex-col"
+            className="bg-white w-full max-w-[480px] mx-auto rounded-t-3xl px-6 pt-6 pb-20 max-h-[90vh] flex flex-col"
             onClick={e => e.stopPropagation()}
           >
             <div className="w-10 h-1 bg-line rounded-full mx-auto mb-5 flex-shrink-0" />
@@ -607,7 +607,7 @@ export default function DetalleItem() {
           onClick={() => setShowMarketModal(false)}
         >
           <div
-            className="bg-white w-full max-w-[480px] mx-auto rounded-t-3xl p-6 max-h-[85vh] overflow-y-auto"
+            className="bg-white w-full max-w-[480px] mx-auto rounded-t-3xl px-6 pt-6 pb-20 max-h-[85vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
             <div className="w-10 h-1 bg-line rounded-full mx-auto mb-5" />
