@@ -13,6 +13,7 @@ import Perfil from './pages/Perfil'
 import Planes from './pages/Planes'
 import ResetPassword from './pages/ResetPassword'
 import DetalleItem from './pages/DetalleItem'
+import Radar from './pages/Radar'
 
 function AppShell() {
   const { user, authReady, setUser, setReady, loadAll } = useStore()
@@ -67,6 +68,7 @@ function AppShell() {
           <Route path="/perfil"     element={<Perfil />} />
           <Route path="/planes"     element={<Planes />} />
           <Route path="/item/:id"   element={<DetalleItem />} />
+          <Route path="/radar"      element={<Radar />} />
           {/* Redirecciones de rutas legacy */}
           <Route path="/inventario" element={<Navigate to="/articulos" replace />} />
           <Route path="/ajustes"    element={<Navigate to="/perfil"    replace />} />

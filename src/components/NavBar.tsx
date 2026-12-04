@@ -1,9 +1,12 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useStore } from '../store/useStore'
 
 export default function NavBar() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { profile } = useStore()
+  const isBusiness = profile?.plan === 'business'
 
   return (
     <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-50">
@@ -24,7 +27,11 @@ export default function NavBar() {
             <span className="text-[10px] font-medium text-white/60">{t('nav.escanear')}</span>
           </button>
 
-          <TabItem to="/panel" label={t('nav.panel')}><ChartIcon /></TabItem>
+          {/* Business: muestra Radar. Resto: muestra Panel */}
+          {isBusiness
+            ? <TabItem to="/radar" label="Radar"><RadarIcon /></TabItem>
+            : <TabItem to="/panel" label={t('nav.panel')}><ChartIcon /></TabItem>
+          }
           <TabItem to="/perfil" label={t('nav.perfil')}><PersonIcon /></TabItem>
         </div>
       </div>
@@ -77,6 +84,18 @@ function ScanIcon() {
       <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
       <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
       <line x1="3" y1="12" x2="21" y2="12" />
+    </svg>
+  )
+}
+
+function RadarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-full h-full">
+      <circle cx="12" cy="12" r="2" />
+      <path d="M12 2a10 10 0 1 0 10 10" />
+      <path d="M12 6a6 6 0 1 0 6 6" />
+      <path d="M12 10a2 2 0 1 0 2 2" />
+      <line x1="12" y1="12" x2="22" y2="2" />
     </svg>
   )
 }

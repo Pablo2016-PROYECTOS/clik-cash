@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useRef, useCallback, useEffect } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useStore } from '../store/useStore'
 import { supabase } from '../lib/supabase'
@@ -34,6 +34,7 @@ function Input({ className = '', ...props }: React.InputHTMLAttributes<HTMLInput
 export default function Escanear() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { addItem, profile } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -44,6 +45,20 @@ export default function Escanear() {
   const [sellPrice, setSellPrice] = useState('')
   const [platform, setPlatform] = useState<PlatformId>('wallapop')
   const [shipping, setShipping] = useState('0')
+
+  // Pre-rellenar desde el Radar de chollos (query params)
+  useEffect(() => {
+    const n  = searchParams.get('name')
+    const bp = searchParams.get('buyPrice')
+    const sp = searchParams.get('sellEst')
+    const pl = searchParams.get('platform')
+    if (n)  setName(n)
+    if (bp) setBuyPrice(bp)
+    if (sp) setSellPrice(sp)
+    if (pl && ['wallapop','vinted','ebay','milanuncios','depop','facebook'].includes(pl))
+      setPlatform(pl as PlatformId)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [notes, setNotes]       = useState('')
   const [errors, setErrors]     = useState<Record<string, string>>({})
   const [saving, setSaving]     = useState(false)
