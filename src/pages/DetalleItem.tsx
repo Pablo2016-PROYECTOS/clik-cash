@@ -9,8 +9,9 @@ import Calculadora from '../components/Calculadora'
 import { toast } from '../components/Toast'
 import type { PlatformId, MarketScanResult, ListingResult } from '../types'
 
-const FREE_SALE_LIMIT = 3   // ventas gratis antes de cobrar comisión
-const FEE_RATE        = 0.08 // 8% del beneficio neto
+const FREE_SALE_LIMIT     = 1    // ventas gratis antes de cobrar comisión
+const FEE_RATE            = 0.08 // 8% del beneficio neto
+const LOW_PRICE_THRESHOLD = 0.70 // aviso si precio reportado < 70% del estimado original
 
 export default function DetalleItem() {
   const { id } = useParams<{ id: string }>()
@@ -41,6 +42,7 @@ export default function DetalleItem() {
   const [pendingSell, setPendingSell] = useState<{
     price: number; shipping: number; platform: PlatformId; netProfit: number; feeAmount: number
   } | null>(null)
+  const [showLowPriceWarning, setShowLowPriceWarning] = useState(false)
 
   // Tras volver de Stripe con ?fee_paid=1, recargar artículos
   useEffect(() => {
@@ -123,12 +125,8 @@ export default function DetalleItem() {
     navigate('/articulos')
   }
 
-  async function handleSell() {
-    const sp  = parseFloat(sellPrice)
-    const ss  = parseFloat(sellShipping) || 0
-    const plt = (sellPlatform as PlatformId) || item!.platform
-    if (!sp || sp <= 0) return
-
+  // Lógica de venta sin verificación de precio (llamada tras confirmar precio bajo)
+  async function executeSell(sp: number, ss: number, plt: PlatformId) {
     const { netProfit } = calcBenefit(sp, item!.buyPrice, plt, ss)
 
     // Comprobar si el usuario Free ha agotado sus ventas gratuitas
@@ -148,6 +146,21 @@ export default function DetalleItem() {
     setSellLoading(false)
     setShowSellModal(false)
     toast.success('¡Venta registrada!')
+  }
+
+  async function handleSell() {
+    const sp  = parseFloat(sellPrice)
+    const ss  = parseFloat(sellShipping) || 0
+    const plt = (sellPlatform as PlatformId) || item!.platform
+    if (!sp || sp <= 0) return
+
+    // Aviso si el precio reportado es muy inferior al estimado original
+    if (sp < item!.sellPriceEst * LOW_PRICE_THRESHOLD) {
+      setShowLowPriceWarning(true)
+      return
+    }
+
+    await executeSell(sp, ss, plt)
   }
 
   async function handlePayFee() {
@@ -443,7 +456,7 @@ export default function DetalleItem() {
             </div>
 
             <p className="text-xs text-muted text-center mb-4">
-              Has usado tus 3 ventas gratuitas. A partir de ahora, ClikCash cobra un 8% del beneficio neto por cada venta rentable. Pasa a Pro para eliminar esta comisión.
+              Has usado tu venta gratuita. A partir de ahora, ClikCash cobra un 8% del beneficio neto por cada venta rentable. Pasa a Pro para eliminar esta comisión.
             </p>
 
             <div className="flex flex-col gap-2">
@@ -727,6 +740,53 @@ export default function DetalleItem() {
             >
               Cerrar
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal aviso precio bajo */}
+      {showLowPriceWarning && (
+        <div
+          className="fixed inset-0 bg-ink/50 flex items-center justify-center z-50 p-4"
+          onClick={() => setShowLowPriceWarning(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 w-full max-w-sm border border-line shadow-modal"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="text-center mb-4">
+              <div className="text-3xl mb-2">⚠️</div>
+              <h3 className="text-base font-bold text-ink mb-1">Precio inusualmente bajo</h3>
+              <p className="text-sm text-muted">
+                Estimaste vender este artículo a{' '}
+                <span className="font-semibold text-ink">{formatCurrency(item.sellPriceEst)}</span>.
+                Estás reportando una venta a{' '}
+                <span className="font-semibold text-ink">{formatCurrency(parseFloat(sellPrice) || 0)}</span>.
+              </p>
+              <p className="text-sm text-muted mt-2">
+                ¿Confirmas que lo vendiste realmente por este precio?
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowLowPriceWarning(false)}
+                className="flex-1 bg-paper border border-line text-ink py-2.5 rounded-xl text-sm no-select"
+              >
+                Cambiar precio
+              </button>
+              <button
+                onClick={() => {
+                  setShowLowPriceWarning(false)
+                  const sp  = parseFloat(sellPrice)
+                  const ss  = parseFloat(sellShipping) || 0
+                  const plt = (sellPlatform as PlatformId) || item.platform
+                  executeSell(sp, ss, plt)
+                }}
+                className="flex-1 bg-ink text-white font-semibold py-2.5 rounded-xl text-sm no-select"
+              >
+                Sí, confirmar
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -12,13 +12,13 @@ const PLANS = [
     bg: 'bg-white border-line',
     features: [
       'Artículos ilimitados',
-      '✦ IA de valoración por foto (ilimitada)',
+      '7 créditos de análisis con IA (+15 al pagar comisión)',
       '6 plataformas de reventa',
       'Calculadora de beneficio en tiempo real',
       'Panel de métricas y gráficos',
       'Exportar JSON',
-      '3 primeras ventas sin comisión',
-      '8% del beneficio neto a partir de la 4ª venta',
+      '1ª venta sin comisión',
+      '8% del beneficio neto a partir de la 2ª venta',
     ],
   },
   {

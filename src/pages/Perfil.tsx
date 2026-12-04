@@ -160,7 +160,7 @@ export default function Perfil() {
           {profile.plan === 'free' && (
             <>
               <div className={`mt-3 flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium ${
-                profile.aiCredits <= 4
+                profile.aiCredits <= 3
                   ? 'bg-warn/20 border border-warn text-ink'
                   : 'bg-salvia/40 border border-salviaMedia text-deep'
               }`}>

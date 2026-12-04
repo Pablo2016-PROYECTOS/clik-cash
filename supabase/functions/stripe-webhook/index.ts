@@ -74,7 +74,9 @@ Deno.serve(async (req) => {
         const sellPriceReal = parseFloat(session.metadata?.sell_price_real ?? '0')
         const shippingReal  = parseFloat(session.metadata?.shipping_real   ?? '0')
         const platform      = session.metadata?.platform        as string | undefined
-        const feeAmount     = parseFloat(session.metadata?.fee_amount      ?? '0')
+        // Capa 4b: usar session.amount_total (importe real cobrado por Stripe)
+        // en vez de metadata.fee_amount (que podría haber sido manipulado upstream)
+        const actualFeeAmount = (session.amount_total ?? 0) / 100
 
         if (!itemId) {
           console.error('success_fee sin item_id')
@@ -90,7 +92,7 @@ Deno.serve(async (req) => {
             ...(platform ? { platform } : {}),
             sold_at:            new Date().toISOString(),
             success_fee_paid:   true,
-            success_fee_amount: feeAmount,
+            success_fee_amount: actualFeeAmount,
           })
           .eq('id', itemId)
 
@@ -98,7 +100,7 @@ Deno.serve(async (req) => {
           console.error('Error guardando venta con fee:', error)
           return new Response('DB error', { status: 500 })
         }
-        console.log(`Venta registrada con fee ${feeAmount}€ para item ${itemId}`)
+        console.log(`Venta registrada con fee ${actualFeeAmount}€ para item ${itemId}`)
 
         // Sumar +15 créditos de IA al usuario como recompensa por el pago
         if (userId) {

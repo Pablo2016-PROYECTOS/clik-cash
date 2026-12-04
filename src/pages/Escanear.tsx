@@ -8,7 +8,7 @@ import Calculadora from '../components/Calculadora'
 import { toast } from '../components/Toast'
 import type { Category, PlatformId } from '../types'
 
-const LOW_CREDITS_THRESHOLD = 4
+const LOW_CREDITS_THRESHOLD = 3
 
 const CATEGORIES: Category[] = ['ropa', 'electronica', 'hogar', 'juguetes', 'deporte', 'libros', 'otro']
 
