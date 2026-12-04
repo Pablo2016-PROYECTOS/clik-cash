@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClikCash — Guia Beta Testers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --paper: #F6F4EF;
+      --ink: #1E2A23;
+      --salvia: #CFE5D3;
+      --melocoton: #F8DCC8;
+      --deep: #2F6A48;
+      --muted: #5C6660;
+      --line: #E2DFD8;
+    }
+
+    body {
+      font-family: 'Archivo', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.6;
+      padding: 0;
+    }
+
+    /* HERO */
+    .hero {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 48px 24px 40px;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: var(--salvia);
+      color: var(--deep);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .hero h1 span { color: #CFE5D3; }
+    .hero p {
+      font-size: 16px;
+      color: rgba(246,244,239,0.7);
+      max-width: 360px;
+      margin: 0 auto 28px;
+    }
+    .btn-cta {
+      display: inline-block;
+      background: var(--deep);
+      color: white;
+      font-family: 'Archivo', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 14px 32px;
+      border-radius: 12px;
+      text-decoration: none;
+      letter-spacing: 0.01em;
+    }
+
+    /* CONTENT */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 0 20px 60px;
+    }
+
+    /* SECTION */
+    .section {
+      margin-top: 36px;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    /* STEPS */
+    .step {
+      display: flex;
+      gap: 14px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      align-items: flex-start;
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--salvia);
+      color: var(--deep);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+    .step-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* INSTALL */
+    .install-block {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .install-block:last-child { border-bottom: none; }
+    .install-os {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .install-steps {
+      list-style: none;
+      counter-reset: install;
+    }
+    .install-steps li {
+      counter-increment: install;
+      font-size: 13px;
+      color: var(--muted);
+      padding: 3px 0 3px 22px;
+      position: relative;
+    }
+    .install-steps li::before {
+      content: counter(install) ".";
+      position: absolute;
+      left: 0;
+      color: var(--deep);
+      font-weight: 600;
+    }
+
+    /* STRIPE CARD */
+    .stripe-card {
+      background: linear-gradient(135deg, #1E2A23 0%, #2F6A48 100%);
+      border-radius: 16px;
+      padding: 24px 20px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+    .stripe-card::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.05);
+    }
+    .stripe-card-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 12px;
+    }
+    .stripe-card-number {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 20px;
+      font-family: monospace;
+    }
+    .stripe-card-fields {
+      display: flex;
+      gap: 24px;
+    }
+    .stripe-card-field label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255,255,255,0.5);
+      display: block;
+      margin-bottom: 3px;
+    }
+    .stripe-card-field span {
+      font-size: 15px;
+      font-weight: 600;
+      font-family: monospace;
+    }
+    .stripe-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* PLANS */
+    .plan-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .plan-row:last-child { border-bottom: none; }
+    .plan-name { font-size: 14px; font-weight: 600; }
+    .plan-price { font-size: 14px; font-weight: 700; color: var(--deep); }
+    .plan-features { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ALERT BOXES */
+    .alert {
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-top: 12px;
+    }
+    .alert-salvia { background: var(--salvia); color: var(--deep); }
+    .alert-melocoton { background: var(--melocoton); color: #7A4A2A; }
+    .alert-icon { font-size: 16px; flex-shrink: 0; }
+
+    /* FEEDBACK */
+    .feedback-link {
+      display: block;
+      background: var(--salvia);
+      color: var(--deep);
+      text-align: center;
+      padding: 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      text-decoration: none;
+      margin-top: 36px;
+    }
+
+    /* DIVIDER */
+    .divider { height: 1px; background: var(--line); margin: 36px 0 0; }
+
+    /* FOOTER */
+    .footer {
+      text-align: center;
+      padding: 24px 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .tag {
+      display: inline-block;
+      background: var(--melocoton);
+      color: #7A4A2A;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    @media (max-width: 400px) {
+      .hero h1 { font-size: 28px; }
+      .stripe-card-number { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">Beta privada · Diciembre 2026</div>
+  <h1><span>Clik</span>Cash</h1>
+  <p>Tu app para comprar, revender y ganar dinero. Saca partido a tus articulos de segunda mano.</p>
+  <a href="https://clik-cash.vercel.app" class="btn-cta">Abrir la app</a>
+</div>
+
+<div class="container">
+
+  <!-- INSTALAR EN MOVIL -->
+  <div class="section">
+    <div class="section-label">Instalar en tu movil</div>
+    <div class="card">
+      <div class="install-block">
+        <div class="install-os">Android — Chrome</div>
+        <ol class="install-steps">
+          <li>Abre Chrome y ve a <strong>clik-cash.vercel.app</strong></li>
+          <li>Pulsa el menu de los tres puntos (esquina superior derecha)</li>
+          <li>Toca <strong>"Añadir a pantalla de inicio"</strong></li>
+          <li>Confirma pulsando <strong>"Añadir"</strong></li>
+        </ol>
+      </div>
+      <div class="install-block">
+        <div class="install-os">iPhone / iPad — Safari</div>
+        <ol class="install-steps">
+          <li>Abre <strong>Safari</strong> (imprescindible, no Chrome ni Firefox)</li>
+          <li>Ve a <strong>clik-cash.vercel.app</strong></li>
+          <li>Pulsa el icono de compartir (cuadrado con flecha hacia arriba)</li>
+          <li>Desplaza hacia abajo y toca <strong>"En la pantalla de inicio"</strong></li>
+          <li>Pulsa <strong>"Añadir"</strong></li>
+        </ol>
+      </div>
+    </div>
+    <div class="alert alert-salvia">
+      <span class="alert-icon">★</span>
+      <span>Una vez instalada funciona como una app nativa: icono en el escritorio, pantalla completa, sin barra del navegador.</span>
+    </div>
+  </div>
+
+  <!-- FLUJO COMPLETO -->
+  <div class="section">
+    <div class="section-label">Como funciona — paso a paso</div>
+    <div class="card">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Crea tu cuenta</div>
+          <div class="step-desc">Registrate con tu email o con Google. Recibes <strong>7 creditos de IA</strong> gratis para empezar.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">Añade un articulo</div>
+          <div class="step-desc">Pulsa el boton central <strong>"Escanear"</strong>. Escribe el nombre, lo que pagaste y sube una foto. Pulsa el boton de IA para que ClikCash analice el articulo y estime su precio de venta.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">Gestiona tus articulos</div>
+          <div class="step-desc">En <strong>"Articulos"</strong> ves todo lo que tienes guardado. Filtra por Guardado, Publicado y Vendido.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-title">Entra al detalle de un articulo</div>
+          <div class="step-desc">Pulsando sobre cualquier articulo accedes a su ficha. Desde ahi puedes ver el precio estimado, el margen calculado, escanear el mercado en tiempo real (Pro/Business) y generar el anuncio con IA (Pro/Business).</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div>
+          <div class="step-title">Registra la venta</div>
+          <div class="step-desc">Cuando vendas, pulsa <strong>"Registrar venta"</strong>. Introduce el precio real de venta, los gastos de envio y la plataforma. ClikCash calcula tu beneficio neto automaticamente.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">6</div>
+        <div>
+          <div class="step-title">Success fee (desde la 2a venta)</div>
+          <div class="step-desc">La 1a venta es gratis. A partir de la 2a, si eres usuario Free, se cobra un <strong>8% del beneficio neto</strong> como comision. Pagas con tarjeta y ganas +15 creditos de IA.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">7</div>
+        <div>
+          <div class="step-title">Panel de beneficios</div>
+          <div class="step-desc">En <strong>"Panel"</strong> tienes el desglose de ganancias por plataforma con graficos historicos.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLANES -->
+  <div class="section">
+    <div class="section-label">Planes</div>
+    <div class="card">
+      <div class="plan-row">
+        <div>
+          <div class="plan-name">Gratuito</div>
+          <div class="plan-features">7 creditos IA · 1a venta gratis · 8% desde la 2a</div>
+        </div>
+        <div class="plan-price">0 €</div>
+      </div>
+      <div class="plan-row">
+        <div>
+          <div class="plan-name">Pro</div>
+          <div class="plan-features">IA ilimitada · sin comision · escaner mercado · anuncios IA</div>
+        </div>
+        <div class="plan-price">7,99 €/mes</div>
+      </div>
+      <div class="plan-row">
+        <div>
+          <div class="plan-name">Business <span class="tag">Beta</span></div>
+          <div class="plan-features">Todo Pro + Radar de chollos + informe semanal</div>
+        </div>
+        <div class="plan-price">19,99 €/mes</div>
+      </div>
+    </div>
+    <div class="alert alert-melocoton">
+      <span class="alert-icon">!</span>
+      <span>Estamos en <strong>modo prueba</strong>. Ninguna transaccion es real. Usa las tarjetas de test de abajo para probar pagos y el plan Business.</span>
+    </div>
+  </div>
+
+  <!-- TARJETA STRIPE -->
+  <div class="section">
+    <div class="section-label">Tarjeta de prueba — Stripe Test</div>
+    <div class="stripe-card">
+      <div class="stripe-card-label">Tarjeta de prueba · Solo modo test</div>
+      <div class="stripe-card-number">4242  4242  4242  4242</div>
+      <div class="stripe-card-fields">
+        <div class="stripe-card-field">
+          <label>Fecha</label>
+          <span>12/29</span>
+        </div>
+        <div class="stripe-card-field">
+          <label>CVC</label>
+          <span>123</span>
+        </div>
+        <div class="stripe-card-field">
+          <label>CP</label>
+          <span>28001</span>
+        </div>
+      </div>
+    </div>
+    <p class="stripe-note">Usa estos datos en cualquier formulario de pago de ClikCash: plan Pro, plan Business o success fee. No se cargara ningun importe real.</p>
+  </div>
+
+  <!-- FUNCIONES EXCLUSIVAS -->
+  <div class="section">
+    <div class="section-label">Funciones que probar (Business)</div>
+    <div class="card">
+      <div class="step">
+        <div class="step-num" style="background:#F8DCC8;color:#7A4A2A">★</div>
+        <div>
+          <div class="step-title">Escaner de mercado</div>
+          <div class="step-desc">Desde el detalle de un articulo, pulsa <strong>"Ver precio de mercado"</strong>. Muestra precios reales de Wallapop y eBay y te recomienda donde vender y a que precio.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num" style="background:#F8DCC8;color:#7A4A2A">★</div>
+        <div>
+          <div class="step-title">Generador de anuncios</div>
+          <div class="step-desc">Boton <strong>"Crear anuncio"</strong> en el detalle del articulo. La IA genera titulo y descripcion optimizados para Wallapop, Vinted, eBay y Milanuncios. Copia con un clic.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num" style="background:#F8DCC8;color:#7A4A2A">★</div>
+        <div>
+          <div class="step-title">Radar de chollos</div>
+          <div class="step-desc">Icono <strong>"Radar"</strong> en la barra inferior (solo Business). Busca articulos baratos con margen de reventa. Añadelos a tu inventario en un clic.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEEDBACK -->
+  <div class="section">
+    <div class="section-label">Tu opinion nos importa</div>
+    <div class="card">
+      <div class="step">
+        <div class="step-num">?</div>
+        <div>
+          <div class="step-title">Que nos interesa saber</div>
+          <div class="step-desc">
+            — ¿Fue facil instalarla en tu movil?<br>
+            — ¿La IA de valoracion fue util y precisa?<br>
+            — ¿Usaste el escaner de mercado / generador de anuncios?<br>
+            — ¿Encontraste algun error o algo confuso?<br>
+            — ¿Que falta o que mejorarias?
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="footer">
+    ClikCash · Beta privada · Diciembre 2026<br>
+    <a href="https://clik-cash.vercel.app" style="color:var(--deep);font-weight:600;">clik-cash.vercel.app</a>
+  </div>
+
+</div>
+</body>
+</html>
